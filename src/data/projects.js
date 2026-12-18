@@ -1,88 +1,73 @@
 /**
  * Portfolio Projects Data
  * -----------------------
- * Add new projects by appending an object to the `projects` array below.
- * Filter categories in the Projects section are generated automatically
- * from each project's `category` field.
- *
- * Project object schema:
- * {
- *   id: string,               // Unique slug (e.g., "my-new-app")
- *   title: string,            // Display title
- *   tagline: string,          // Short one-line subtitle
- *   category: string,         // Used for filter tabs (e.g., "Full-Stack", "Frontend", "Systems")
- *   year: string,             // Release year
- *   status: string,           // e.g., "Production", "Open Source", "Beta"
- *   featured: boolean,        // Highlights project with a subtle badge
- *   summary: string,          // Concise overview shown on the project card
- *   description: string,      // Detailed description shown in the interactive modal
- *   highlights: string[],     // Key technical achievements / engineering notes
- *   metrics: { label: string, value: string }[], // Quantifiable impact or benchmarks
- *   tech: string[],           // Stack tags
- *   liveUrl: string,          // Live demo URL (use "#" or omit if unavailable)
- *   repoUrl: string,          // Source repository URL
- *   visualType: "telemetry" | "canvas" | "terminal" // Built-in schematic preview style
- * }
+ * Add new projects by appending an object to `projects` below.
+ * Optional `image` field: drop a screenshot into `public/projects/` and set
+ * `image: '/projects/your-shot.png'` to replace the conceptual preview.
  */
 
 export const projects = [
   {
-    id: 'aether-trace',
-    title: 'Aether Trace',
-    tagline: 'Real-time distributed telemetry & latency explorer',
-    category: 'Full-Stack',
-    year: '2025',
-    status: 'Production',
-    featured: true,
-    summary:
-      'High-throughput observability platform for inspecting microservice traces, live log streams, and p99 latency anomalies with sub-second filtering.',
-    description:
-      'Engineered to bridge the gap between raw OpenTelemetry pipelines and developer ergonomics. Aether Trace streams high-cardinality trace spans over multiplexed WebSockets into a virtualized waterfall timeline, enabling engineers to isolate cascading bottlenecks across distributed services without leaving the browser.',
+    id: 'request-management-app',
+    title: 'Request Management App',
+    tags: ['Power Apps', 'SharePoint', 'Power Automate'],
+    shortDesc:
+      'Internal request intake, status triage, and automated reporting app built during my MBGSP internship.',
+    year: '2026',
+    context: 'Internal App · MBGSP OJT',
+    status: 'Deployed · Internal',
+    problem:
+      'Manual email and spreadsheet tracking slowed request triage, obscured ownership, and required repetitive follow-ups and manual reporting.',
+    solution:
+      'Built a centralized Power Apps canvas interface backed by SharePoint Lists and automated Power Automate flows with role-based views, automated email notifications, delegation-safe querying, and Excel exports.',
     highlights: [
-      'Virtualized span waterfall rendering 5,000+ nested trace segments smoothly at 60fps.',
-      'Custom query language with instant autocomplete for filtering by service, status code, and latency percentile.',
-      'Edge-buffered ingestion pipeline reducing query cold-start times by 68% under burst load.',
+      'Role-based views separating requester submissions from handler queues',
+      'Automated shared-mailbox notifications on submission and status updates',
+      'Delegation-safe SharePoint queries with local caching and custom pagination',
+      'Structured Excel report exports with clean timer-driven toast feedback',
     ],
-    metrics: [
-      { label: 'Query Latency', value: '14ms' },
-      { label: 'Event Throughput', value: '1.2M/s' },
-      { label: 'Bundle Size', value: '82 kB' },
+    tech: [
+      { name: 'Power Apps', logoKey: 'powerapps' },
+      { name: 'Power Automate', logoKey: 'powerautomate' },
+      { name: 'SharePoint', logoKey: 'sharepoint' },
+      { name: 'Fluent UI', logoKey: 'fluentui' },
     ],
-    tech: ['React', 'TypeScript', 'Go', 'ClickHouse', 'WebSockets', 'Tailwind CSS'],
-    liveUrl: 'https://example.com/aether-trace',
-    repoUrl: 'https://github.com/example/aether-trace',
-    visualType: 'telemetry',
+    confidentialityNote:
+      'Developed internally during my OJT at MBGSP. Source code, live URL, and internal corporate data remain private.',
+    githubUrl: '',
+    liveUrl: '',
+    previewType: 'request-dashboard',
+    image: '',
   },
   {
-    id: 'kinetix-canvas',
-    title: 'Kinetix Canvas',
-    tagline: 'Local-first collaborative system architecture studio',
-    category: 'Frontend',
-    year: '2024',
-    status: 'Open Source',
-    featured: true,
-    summary:
-      'Infinite spatial canvas for designing cloud topologies and data flows with instant CRDT multiplayer sync, keyboard-first commands, and SVG/code export.',
-    description:
-      'Built for teams who want the tactile precision of a native design tool combined with code-backed architecture diagrams. Kinetix Canvas pairs an optimistic local-first state engine with deterministic auto-layout algorithms, keeping complex infrastructure diagrams legible, versionable, and fast offline.',
+    id: 'bittrack',
+    title: 'BITTrack',
+    tags: ['React', 'Tailwind CSS', 'Web App'],
+    shortDesc:
+      'Minimalist internship hour-tracking web app built for Bachelor of Industrial Technology students.',
+    year: '2026',
+    context: 'Personal Web App',
+    status: 'In Development',
+    problem:
+      'Paper DTR sheets and manual spreadsheets make it tedious for student interns to track daily logs, overtime, and remaining hours.',
+    solution:
+      'Designing a clean, mobile-friendly React web application focused on fast session entry, real-time progress summaries, and clear hour calculations.',
     highlights: [
-      'Conflict-free real-time collaboration powered by lightweight CRDT state synchronization.',
-      'Spatial quadtree indexing for crisp pan, zoom, and multi-select across thousands of nodes.',
-      'One-click export to clean SVG, Mermaid, and declarative Infrastructure-as-Code templates.',
+      'Fast daily time-in / time-out logging built for phone and desktop screens',
+      'Live running totals comparing rendered hours against required OJT hours',
+      'Clean minimalist design system with scalable state structure for future exports',
     ],
-    metrics: [
-      { label: 'Canvas Render', value: '60 fps' },
-      { label: 'Sync Latency', value: '< 25ms' },
-      { label: 'GitHub Stars', value: '1.4k' },
+    tech: [
+      { name: 'React', logoKey: 'react' },
+      { name: 'JavaScript', logoKey: 'javascript' },
+      { name: 'HTML5', logoKey: 'html5' },
+      { name: 'CSS3', logoKey: 'css3' },
+      { name: 'Tailwind CSS', logoKey: 'tailwind' },
     ],
-    tech: ['React', 'Vite', 'Framer Motion', 'CRDTs', 'Canvas API', 'Rust / WASM'],
-    liveUrl: 'https://example.com/kinetix-canvas',
-    repoUrl: 'https://github.com/example/kinetix-canvas',
-    visualType: 'canvas',
+    confidentialityNote: '',
+    githubUrl: '',
+    liveUrl: '',
+    previewType: 'bittrack-ui',
+    image: '',
   },
-];
-
-export const projectCategories = [
-  'All',
-  ...Array.from(new Set(projects.map((project) => project.category))),
 ];

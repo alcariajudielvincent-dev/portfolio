@@ -2,57 +2,157 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Light Mode (Default — "Obsidian & Silver") */
+:root,
+[data-theme="light"] {
+  --bg-clean: #FAF9F7;
+  --bg-tint: #EEECE8;
+  --bg-tint-end: #E6E3DD;
+  --surface: #FFFFFF;
+  --surface-subtle: #E5E3DE;
+  --surface-glass: rgba(238, 236, 232, 0.86);
+  --border: #D6D3CC;
+  --text-primary: #18181A;
+  --text-secondary: #4B4B50;
+  --text-muted: #63636A;
+  --accent: #1F2024;
+  --accent-hover: #32343A;
+  --accent-text: #FFFFFF;
+  --accent-2: #3D7A5E;
+  --accent-soft: #E5E3DE;
+  --footer-bg: #18181A;
+  --footer-text: #D6D3CC;
+  --shadow-card: 0 2px 12px -4px rgba(24, 24, 26, 0.06);
+  --shadow-card-hover: 0 14px 30px -12px rgba(24, 24, 26, 0.14);
+  --backdrop: rgba(24, 24, 26, 0.42);
+  --studio-highlight: rgba(255, 255, 255, 0.72);
+
+  color-scheme: light;
+}
+
+/* Dark Mode (Toggle — "Obsidian Dark") */
+[data-theme="dark"] {
+  --bg-clean: #161719;
+  --bg-tint: #111214;
+  --bg-tint-end: #16171B;
+  --surface: #1E2024;
+  --surface-subtle: #26292E;
+  --surface-glass: rgba(17, 18, 20, 0.86);
+  --border: #32363D;
+  --text-primary: #F3F3F5;
+  --text-secondary: #C6C8CE;
+  --text-muted: #9498A3;
+  --accent: #E4E6EB;
+  --accent-hover: #FFFFFF;
+  --accent-text: #161719;
+  --accent-2: #6BB592;
+  --accent-soft: #272A30;
+  --footer-bg: #0C0D0F;
+  --footer-text: #C6C8CE;
+  --shadow-card: 0 2px 12px -4px rgba(0, 0, 0, 0.30);
+  --shadow-card-hover: 0 14px 32px -12px rgba(0, 0, 0, 0.48);
+  --backdrop: rgba(8, 9, 11, 0.68);
+  --studio-highlight: rgba(255, 255, 255, 0.035);
+
+  color-scheme: dark;
 }
 
 @layer base {
   html {
-    background-color: #060608;
-    color: #f4f4f5;
+    background-color: var(--bg-tint);
+    color: var(--text-primary);
     scroll-behavior: smooth;
-    color-scheme: dark;
+    transition: background-color 0.22s ease, color 0.22s ease;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #060608;
-    overflow-x: hidden;
+    background-color: var(--bg-clean);
+    color: var(--text-primary);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   ::selection {
-    background-color: rgba(34, 211, 238, 0.22);
-    color: #cffafe;
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
   }
 }
 
-/* Subtle architectural grid background */
-.bg-arch-grid {
-  background-size: 48px 48px;
+/* Clean satin studio surface (replaces graph-paper grid) */
+.bg-studio-tint {
+  background-color: var(--bg-tint);
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    radial-gradient(ellipse 85% 65% at 72% 28%, var(--studio-highlight) 0%, transparent 65%),
+    linear-gradient(180deg, var(--bg-tint) 0%, var(--bg-tint-end) 100%);
 }
 
-.bg-dot-matrix {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Pure-CSS GPU-accelerated infinite marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
-/* Minimal monochrome scrollbar */
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 36s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .animate-marquee,
+.marquee-wrapper:focus-within .animate-marquee {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Clean minimal scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #060608;
+  background: var(--bg-clean);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1f1f24;
+  background: var(--border);
   border-radius: 9999px;
-  border: 2px solid #060608;
+  border: 2px solid var(--bg-clean);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #32323a;
+  background: var(--text-muted);
 }

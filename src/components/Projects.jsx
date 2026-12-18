@@ -1,148 +1,121 @@
-import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { projects, projectCategories } from '../data/projects';
-import ProjectVisual from './ProjectVisual';
-import ProjectModal from './ProjectModal';
+import { profile } from '../data/profile';
+import { projects } from '../data/projects';
+import ProjectPreview from './ProjectPreview';
 
-export default function Projects() {
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [activeProject, setActiveProject] = useState(null);
+const ease = [0.22, 1, 0.36, 1];
 
-  const filteredProjects = useMemo(() => {
-    if (selectedCategory === 'All') return projects;
-    return projects.filter((project) => project.category === selectedCategory);
-  }, [selectedCategory]);
-
+export default function Projects({ onSelectProject }) {
   return (
     <section
-      id="projects"
-      className="scroll-mt-20 border-b border-white/[0.06] py-24 sm:py-28"
+      id="works"
+      className="scroll-mt-20 bg-[var(--bg-clean)] py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-5xl px-6">
-        {/* Section header */}
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        {/* Centered Header */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+          transition={{ duration: 0.48, ease }}
+          className="text-center"
         >
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-cyan-400">
-              01 / Projects
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Selected Work
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-              A focused selection of software projects. Click any card to inspect architecture
-              details, stack choices, and links.
-            </p>
-          </div>
-
-          {/* Interactive category filter */}
-          {projectCategories.length > 2 && (
-            <div
-              role="tablist"
-              aria-label="Filter projects by category"
-              className="inline-flex w-fit items-center gap-1 rounded-lg border border-white/10 bg-white/[0.02] p-1"
-            >
-              {projectCategories.map((category) => {
-                const isSelected = selectedCategory === category;
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setSelectedCategory(category)}
-                    className={`relative rounded-md px-3 py-1.5 font-mono text-xs transition-colors ${
-                      isSelected ? 'text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'
-                    }`}
-                  >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="projects-filter-pill"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                        className="absolute inset-0 rounded-md bg-cyan-300"
-                      />
-                    )}
-                    <span className="relative z-10 font-medium">{category}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <h2 className="font-display text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
+            My Works
+          </h2>
+          <p className="mx-auto mt-2.5 max-w-lg text-sm text-[var(--text-secondary)] sm:text-[15px]">
+            A few apps I&rsquo;m building and supporting—more on the way.
+          </p>
         </motion.div>
 
-        {/* Project Cards Grid */}
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          {filteredProjects.map((project, index) => (
+        {/* Symmetrical Centered Card Grid (balanced for 2 projects, scales cleanly for 3+) */}
+        <div
+          className={`mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-6 ${
+            projects.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
+          }`}
+        >
+          {projects.map((project, index) => (
             <motion.article
               key={project.id}
-              layout
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.45, delay: index * 0.08 }}
-              onClick={() => setActiveProject(project)}
+              transition={{ duration: 0.45, delay: index * 0.08, ease }}
+              onClick={() => onSelectProject(project)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  setActiveProject(project);
+                  onSelectProject(project);
                 }
               }}
-              tabIndex={0}
               role="button"
-              aria-label={`Open details for ${project.title}`}
-              className="group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0b0c10] text-left transition-all duration-300 hover:-translate-y-1 hover:border-cyan-400/45 hover:shadow-[0_16px_48px_-24px_rgba(34,211,238,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+              tabIndex={0}
+              aria-label={`Inspect ${project.title} case study`}
+              style={{ boxShadow: 'var(--shadow-card)' }}
+              className="group flex cursor-pointer flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--accent)]/40 hover:shadow-[var(--shadow-card-hover)] active:scale-[0.995] sm:p-5"
             >
-              <ProjectVisual type={project.visualType} compact />
+              {/* Top Preview Frame */}
+              <ProjectPreview
+                type={project.previewType}
+                image={project.image}
+                title={project.title}
+              />
 
-              <div className="flex flex-1 flex-col p-6">
-                <div className="flex items-center justify-between font-mono text-xs">
-                  <span className="text-cyan-400/90">{project.category}</span>
-                  <span className="text-zinc-500">
-                    {project.status} · {project.year}
+              {/* Compact Outlined Pill Tags */}
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {project.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--text-secondary)]"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                    {tag}
                   </span>
-                </div>
+                ))}
+              </div>
 
-                <div className="mt-3 flex items-start justify-between gap-4">
-                  <h3 className="text-xl font-semibold tracking-tight text-white transition-colors group-hover:text-cyan-200">
+              {/* Uppercase Title + 2-Line Description paired with Circular ↗ Button */}
+              <div className="mt-4 flex flex-1 items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <h3 className="font-display text-base font-bold uppercase tracking-[0.01em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent)] sm:text-lg">
                     {project.title}
                   </h3>
-                  <ArrowUpRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-cyan-400" />
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-[13px]">
+                    {project.shortDesc}
+                  </p>
                 </div>
 
-                <p className="mt-2.5 flex-1 text-sm leading-relaxed text-zinc-400">
-                  {project.summary}
-                </p>
-
-                {/* Tech badges */}
-                <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
-                  {project.tech.slice(0, 4).map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 font-mono text-[11px] text-zinc-300 transition-colors group-hover:border-white/15"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                  {project.tech.length > 4 && (
-                    <span className="font-mono text-[11px] text-zinc-500">
-                      +{project.tech.length - 4}
-                    </span>
-                  )}
-                </div>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] transition-all duration-200 group-hover:border-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-text)]"
+                >
+                  <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
               </div>
             </motion.article>
           ))}
         </div>
-      </div>
 
-      {/* Interactive Project Detail Modal */}
-      <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
+        {/* Centered Bottom CTA mirroring TOM.DEV */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45, ease }}
+          className="mt-10 flex justify-center"
+        >
+          <a
+            href={profile.githubUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-text)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+          >
+            <span>View GitHub Profile</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </a>
+        </motion.div>
+      </div>
     </section>
   );
 }

@@ -1,26 +1,26 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 import { profile } from '../data/profile';
 
 const NAV_LINKS = [
-  { id: 'projects', label: 'Projects' },
-  { id: 'skills', label: 'Skills' },
+  { id: 'works', label: 'Works' },
   { id: 'about', label: 'About' },
-  { id: 'contact', label: 'Contact' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'resume', label: 'Resume' },
 ];
 
-export default function Navbar() {
+const ease = [0.22, 1, 0.36, 1];
+
+export default function Navbar({ theme, onToggleTheme }) {
   const [activeSection, setActiveSection] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 16);
-      if (window.scrollY < 160) {
-        setActiveSection('');
-      }
+      setScrolled(window.scrollY > 14);
+      if (window.scrollY < 160) setActiveSection('');
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -28,7 +28,8 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    const elements = NAV_LINKS.map(({ id }) => document.getElementById(id)).filter(Boolean);
+    const ids = [...NAV_LINKS.map((l) => l.id), 'contact'];
+    const elements = ids.map((id) => document.getElementById(id)).filter(Boolean);
     if (!elements.length) return;
 
     const observer = new IntersectionObserver(
@@ -48,116 +49,170 @@ export default function Navbar() {
     return () => observer.disconnect();
   }, []);
 
-  const handleNavClick = (event, id) => {
+  const scrollTo = (event, id) => {
     event.preventDefault();
     setMobileOpen(false);
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (id === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-colors duration-300 ${
-        scrolled
-          ? 'border-b border-white/[0.08] bg-[#060608]/80 backdrop-blur-xl'
-          : 'border-b border-transparent bg-[#060608]/40 backdrop-blur-md'
+      style={{
+        backgroundColor: scrolled || mobileOpen ? 'var(--surface-glass)' : 'var(--bg-tint)',
+        paddingTop: 'env(safe-area-inset-top)',
+      }}
+      className={`sticky top-0 z-40 backdrop-blur-md transition-colors duration-200 ${
+        scrolled || mobileOpen
+          ? 'border-b border-[var(--border)]'
+          : 'border-b border-transparent'
       }`}
     >
       <nav
         aria-label="Primary"
-        className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6"
+        className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6"
       >
+        {/* Left: Bold uppercase DIEL.DEV wordmark with subtle --accent dot */}
         <a
           href="#top"
-          onClick={(e) => {
-            e.preventDefault();
-            setMobileOpen(false);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          className="group flex items-center gap-3 focus:outline-none"
+          onClick={(e) => scrollTo(e, 'top')}
+          className="inline-flex min-h-[44px] items-center font-display text-lg font-extrabold tracking-[-0.03em] text-[var(--text-primary)] transition-opacity hover:opacity-80"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.03] font-mono text-xs font-semibold tracking-wider text-zinc-100 transition-all duration-200 group-hover:border-cyan-400/50 group-hover:text-cyan-300">
-            {profile.monogram}
-          </span>
-          <span className="text-sm font-medium tracking-tight text-zinc-200 transition-colors group-hover:text-white">
-            {profile.name}
-          </span>
+          <span>DIEL</span>
+          <span className="text-[var(--accent-2)]">.</span>
+          <span>DEV</span>
         </a>
 
-        {/* Desktop navigation */}
-        <ul className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((link) => {
-            const isActive = activeSection === link.id;
-            return (
-              <li key={link.id}>
-                <a
-                  href={`#${link.id}`}
-                  onClick={(e) => handleNavClick(e, link.id)}
-                  className={`relative inline-flex items-center px-3.5 py-2 text-sm transition-colors duration-200 ${
-                    isActive ? 'text-white' : 'text-zinc-400 hover:text-zinc-100'
-                  }`}
-                >
-                  {link.label}
-                  {isActive && (
-                    <motion.span
-                      layoutId="navbar-active-indicator"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-x-3.5 -bottom-[1px] h-[2px] rounded-full bg-cyan-400"
-                    />
-                  )}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        {/* Right (Desktop): Links + Theme Toggle + Hire Me CTA */}
+        <div className="hidden items-center gap-6 md:flex">
+          <ul className="flex items-center gap-6">
+            {NAV_LINKS.map((link) => {
+              const active = activeSection === link.id;
+              return (
+                <li key={link.id}>
+                  <a
+                    href={`#${link.id}`}
+                    onClick={(e) => scrollTo(e, link.id)}
+                    className={`relative py-1 text-sm transition-colors duration-200 ${
+                      active
+                        ? 'font-semibold text-[var(--accent)]'
+                        : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {link.label}
+                    {active && (
+                      <motion.span
+                        layoutId="nav-active-bar"
+                        transition={{ duration: 0.24, ease }}
+                        className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[var(--accent)]"
+                      />
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
 
-        {/* Mobile menu toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-300 transition-colors hover:border-cyan-400/40 hover:text-white md:hidden"
-        >
-          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-        </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to Obsidian Light' : 'Switch to Obsidian Dark'}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)]/45 hover:text-[var(--text-primary)] active:scale-[0.97]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+
+            <a
+              href="#contact"
+              onClick={(e) => scrollTo(e, 'contact')}
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--accent-hover)] active:scale-[0.98]"
+            >
+              Hire Me
+            </a>
+          </div>
+        </div>
+
+        {/* Right (Mobile): Theme Toggle + Hamburger */}
+        <div className="flex items-center gap-1.5 md:hidden">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors active:scale-[0.96]"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] transition-colors active:scale-[0.96]"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </nav>
 
-      {/* Mobile navigation drawer */}
+      {/* Mobile Slide-Down Drawer (48px tap targets) */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="overflow-hidden border-t border-white/[0.08] bg-[#08090c]/95 backdrop-blur-xl md:hidden"
+            transition={{ duration: 0.22, ease }}
+            className="overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] md:hidden"
           >
-            <ul className="mx-auto flex max-w-5xl flex-col gap-1 px-6 py-4">
-              {NAV_LINKS.map((link) => {
-                const isActive = activeSection === link.id;
-                return (
-                  <li key={link.id}>
-                    <a
-                      href={`#${link.id}`}
-                      onClick={(e) => handleNavClick(e, link.id)}
-                      className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                        isActive
-                          ? 'bg-cyan-400/10 text-cyan-300'
-                          : 'text-zinc-300 hover:bg-white/[0.04] hover:text-white'
-                      }`}
-                    >
-                      <span>{link.label}</span>
-                      {isActive && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
-                      )}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="mx-auto max-w-5xl px-4 py-3">
+              <ul className="flex flex-col gap-1">
+                {NAV_LINKS.map((link) => {
+                  const active = activeSection === link.id;
+                  return (
+                    <li key={link.id}>
+                      <a
+                        href={`#${link.id}`}
+                        onClick={(e) => scrollTo(e, link.id)}
+                        className={`flex min-h-[48px] items-center justify-between rounded-xl px-4 text-base font-medium transition-colors ${
+                          active
+                            ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                            : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
+                        }`}
+                      >
+                        <span>{link.label}</span>
+                        {active && (
+                          <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+                        )}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="mt-3 border-t border-[var(--border)] pt-3">
+                <a
+                  href="#contact"
+                  onClick={(e) => scrollTo(e, 'contact')}
+                  className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--accent)] text-sm font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-hover)]"
+                >
+                  Hire Me · {profile.shortName}
+                </a>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
