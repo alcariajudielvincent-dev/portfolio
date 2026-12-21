@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   motion,
   useInView,
@@ -20,6 +20,7 @@ function ProjectCard({
   index,
   inView,
   prefersReduced,
+  isDesktop,
   onSelectProject,
   scrollY,
 }) {
@@ -30,7 +31,7 @@ function ProjectCard({
 
   const handlePointerMove = (e) => {
     const el = cardRef.current;
-    if (!el || prefersReduced) return;
+    if (!el || prefersReduced || e.pointerType !== 'mouse') return;
     const rect = el.getBoundingClientRect();
     el.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
     el.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
@@ -42,18 +43,18 @@ function ProjectCard({
       initial={
         prefersReduced
           ? { opacity: 1 }
-          : { opacity: 0, y: 24 }
+          : { opacity: 0, y: 20 }
       }
       animate={
         inView
           ? { opacity: 1, y: 0 }
           : prefersReduced
             ? { opacity: 1, y: 0 }
-            : { opacity: 0.2, y: 20 }
+            : { opacity: 0.2, y: 16 }
       }
       transition={{
-        duration: 0.72,
-        delay: 0.1 + index * 0.1,
+        duration: 0.65,
+        delay: 0.08 + index * 0.08,
         ease: LUX_EASE,
       }}
       onPointerMove={handlePointerMove}
@@ -71,9 +72,9 @@ function ProjectCard({
         '--mx': '50%',
         '--my': '0%',
         boxShadow: 'var(--shadow-card)',
-        ...(prefersReduced ? {} : { y: scrollY }),
+        ...(prefersReduced || !isDesktop ? {} : { y: scrollY }),
       }}
-      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-all duration-300 hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--signal-accent)_50%,var(--border))] hover:shadow-[var(--shadow-card-hover)] active:scale-[0.996] [@media(min-height:800px)]:p-5"
+      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors duration-300 sm:transition-all sm:hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--signal-accent)_50%,var(--border))] sm:hover:shadow-[var(--shadow-card-hover)] [@media(min-height:800px)]:p-5"
     >
       {/* Subtle cursor-tracked Steel Cobalt spotlight wash on hover */}
       {!prefersReduced && (
@@ -210,7 +211,8 @@ function ProjectCard({
 export default function Projects({ onSelectProject }) {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
-  const inView = useInView(sectionRef, { once: false, amount: 0.18 });
+  const [isDesktop, setIsDesktop] = useState(true);
+  const inView = useInView(sectionRef, { once: false, amount: 0.15 });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],
@@ -218,9 +220,19 @@ export default function Projects({ onSelectProject }) {
   const smoothScroll = useSpring(scrollYProgress, {
     stiffness: 115,
     damping: 26,
-    restDelta: 0.001,
+    restDelta: 0.01,
   });
-  // Opposing subtle parallax that locks to dead-even 0px alignment across [0.30..0.70]
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 768px) and (hover: hover)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  // Opposing subtle parallax on desktop only (locks to 0px on mobile so swiping/tapping BITTrack never jitters)
   const leftCardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [26, 0, 0, -26]);
   const rightCardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [48, 0, 0, -14]);
 
@@ -311,6 +323,7 @@ export default function Projects({ onSelectProject }) {
               index={index}
               inView={inView}
               prefersReduced={prefersReduced}
+              isDesktop={isDesktop}
               onSelectProject={onSelectProject}
               scrollY={index % 2 === 0 ? leftCardY : rightCardY}
             />

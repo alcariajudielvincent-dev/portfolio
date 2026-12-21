@@ -229,9 +229,11 @@ const PILLARS = [
 export default function PhilosophyStrip() {
   const prefersReduced = useReducedMotion();
   const stripRef = useRef(null);
-  const inView = useInView(stripRef, { once: false, amount: 0.35 });
-  const [activeId, setActiveId] = useState(null);
+  const inView = useInView(stripRef, { once: false, amount: 0.3 });
+  const [hoveredId, setHoveredId] = useState(null);
+  const [pinnedId, setPinnedId] = useState(null);
 
+  const activeId = hoveredId || pinnedId;
   const activePillar = PILLARS.find((p) => p.id === activeId) || null;
 
   return (
@@ -276,81 +278,98 @@ export default function PhilosophyStrip() {
         {/* Horizontal 3-Node Connected Pipeline */}
         <div
           className="mx-auto grid max-w-3xl grid-cols-[1fr_minmax(28px,1fr)_1fr_minmax(28px,1fr)_1fr] items-start"
-          onMouseLeave={() => setActiveId(null)}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') setHoveredId(null);
+          }}
         >
           {PILLARS.map((pillar, index) => {
             const isActive = activeId === pillar.id;
+            const isPinned = pinnedId === pillar.id;
             const isDimmed = activeId !== null && !isActive;
             const Icon = pillar.Icon;
-            const stepDelay = prefersReduced ? 0 : index * 0.16;
+            const stepDelay = prefersReduced ? 0 : index * 0.14;
 
             return (
               <div key={pillar.id} className="contents">
-                {/* Node Column */}
-                <motion.button
-                  type="button"
-                  onMouseEnter={() => setActiveId(pillar.id)}
-                  onFocus={() => setActiveId(pillar.id)}
-                  onBlur={() => setActiveId((prev) => (prev === pillar.id ? null : prev))}
-                  onClick={() =>
-                    setActiveId((prev) => (prev === pillar.id ? null : pillar.id))
-                  }
-                  aria-pressed={isActive}
+                {/* Scroll-Entrance Wrapper separated from interactive button so taps respond in 0ms */}
+                <motion.div
                   initial={
                     prefersReduced
                       ? { opacity: 1, y: 0, scale: 1 }
-                      : { opacity: 0, y: 14, scale: 0.94 }
+                      : { opacity: 0, y: 14, scale: 0.95 }
                   }
                   animate={
                     inView
-                      ? {
-                          opacity: isDimmed ? 0.58 : 1,
-                          y: 0,
-                          scale: 1,
-                        }
+                      ? { opacity: 1, y: 0, scale: 1 }
                       : prefersReduced
                         ? { opacity: 1, y: 0, scale: 1 }
                         : { opacity: 0.25, y: 10, scale: 0.96 }
                   }
                   transition={{
-                    duration: 0.55,
+                    duration: 0.5,
                     delay: stepDelay,
                     ease: LUX_EASE,
                   }}
-                  className="group flex flex-col items-center text-center focus:outline-none"
+                  className="flex justify-center"
                 >
-                  {/* Circular Emblem Ring */}
-                  <div
-                    style={
-                      isActive
-                        ? {
-                            borderColor: 'var(--signal-accent)',
-                            boxShadow:
-                              '0 0 26px -4px color-mix(in srgb, var(--signal-accent) 55%, transparent)',
-                          }
-                        : undefined
+                  <button
+                    type="button"
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'mouse') setHoveredId(pillar.id);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === 'mouse') {
+                        setHoveredId((prev) => (prev === pillar.id ? null : prev));
+                      }
+                    }}
+                    onFocus={(e) => {
+                      if (e.currentTarget.matches(':focus-visible')) {
+                        setHoveredId(pillar.id);
+                      }
+                    }}
+                    onBlur={() => {
+                      setHoveredId((prev) => (prev === pillar.id ? null : prev));
+                    }}
+                    onClick={() =>
+                      setPinnedId((prev) => (prev === pillar.id ? null : pillar.id))
                     }
-                    className="relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-[var(--text-primary)]/80 bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-250 group-hover:-translate-y-0.5 group-hover:border-[var(--signal-accent)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--signal-accent)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--bg-clean)] sm:h-[84px] sm:w-[84px]"
+                    aria-pressed={isPinned}
+                    style={{ opacity: isDimmed ? 0.58 : 1 }}
+                    className="group flex touch-manipulation flex-col items-center text-center transition-opacity duration-150 focus:outline-none active:scale-[0.96]"
                   >
-                    <Icon active={isActive} />
-                  </div>
+                    {/* Circular Emblem Ring */}
+                    <div
+                      style={
+                        isActive
+                          ? {
+                              borderColor: 'var(--signal-accent)',
+                              boxShadow:
+                                '0 0 24px -4px color-mix(in srgb, var(--signal-accent) 55%, transparent)',
+                            }
+                          : undefined
+                      }
+                      className="relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-[var(--text-primary)]/80 bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200 sm:h-[84px] sm:w-[84px] sm:group-hover:-translate-y-0.5 sm:group-hover:border-[var(--signal-accent)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--signal-accent)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--bg-clean)]"
+                    >
+                      <Icon active={isActive} />
+                    </div>
 
-                  {/* Bold Spaced Wordmark (THINK / SOLVE / BUILD) */}
-                  <span
-                    className={`mt-3 font-display text-xs font-extrabold tracking-[0.26em] transition-colors duration-200 sm:mt-3.5 sm:text-sm sm:tracking-[0.3em] ${
-                      isActive
-                        ? 'text-[var(--signal-accent)]'
-                        : 'text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {pillar.word}
-                  </span>
+                    {/* Bold Spaced Wordmark (THINK / SOLVE / BUILD) */}
+                    <span
+                      className={`mt-3 font-display text-xs font-extrabold tracking-[0.24em] transition-colors duration-150 sm:mt-3.5 sm:text-sm sm:tracking-[0.3em] ${
+                        isActive
+                          ? 'text-[var(--signal-accent)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {pillar.word}
+                    </span>
 
-                  {/* Subtle Hobby Tag */}
-                  <span className="mt-1 font-mono text-[10px] tracking-[0.04em] text-[var(--text-muted)] sm:text-[11px]">
-                    {pillar.hobby}
-                  </span>
-                </motion.button>
+                    {/* Subtle Hobby Tag */}
+                    <span className="mt-1 font-mono text-[10px] tracking-[0.03em] text-[var(--text-muted)] sm:text-[11px]">
+                      {pillar.hobby}
+                    </span>
+                  </button>
+                </motion.div>
 
                 {/* Connecting Signal Conduit between Nodes */}
                 {index < PILLARS.length - 1 && (

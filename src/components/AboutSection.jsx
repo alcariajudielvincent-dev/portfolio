@@ -708,6 +708,7 @@ function AboutPortraitStage({ localTime, sectionInView }) {
 export default function AboutSection() {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
+  const [isDesktop, setIsDesktop] = useState(true);
   // Bidirectional reveal: replays smoothly scrolling down OR scrolling back up
   const sectionInView = useInView(sectionRef, { once: false, amount: 0.2 });
   const { scrollYProgress } = useScroll({
@@ -719,7 +720,17 @@ export default function AboutSection() {
     damping: 28,
     restDelta: 0.01,
   });
-  // Crisp integer-rounded depth parallax (never leaves fractional sub-pixel text blur)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px) and (hover: hover)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
+  // Desktop-only subtle depth parallax (disabled on touch/mobile to prevent address-bar jitter)
   const portraitParallaxY = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [28, 0, 0, -28]);
   const copyParallaxY = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [14, 0, 0, -14]);
   const localTime = useManilaTime();
@@ -740,9 +751,9 @@ export default function AboutSection() {
     >
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14 xl:gap-16">
-          {/* LEFT COLUMN: Big Interactive Portrait Stage (bidirectional scroll depth) */}
+          {/* LEFT COLUMN: Big Interactive Portrait Stage (desktop scroll depth, rock-solid on mobile) */}
           <motion.div
-            style={prefersReduced ? undefined : { y: portraitParallaxY }}
+            style={prefersReduced || !isDesktop ? undefined : { y: portraitParallaxY }}
             className="flex justify-center lg:col-span-5 lg:justify-start"
           >
             <AboutPortraitStage
@@ -753,7 +764,7 @@ export default function AboutSection() {
 
           {/* RIGHT COLUMN: Spacious Editorial Narrative & Open Spec Row */}
           <motion.div
-            style={prefersReduced ? undefined : { y: copyParallaxY }}
+            style={prefersReduced || !isDesktop ? undefined : { y: copyParallaxY }}
             className="lg:col-span-7"
           >
             {/* 1. Minimal Eyebrow */}

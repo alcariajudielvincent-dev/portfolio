@@ -42,11 +42,14 @@ export default function TechStack() {
   const [pressedIds, setPressedIds] = useState(() => new Set());
   const [soundEnabled, setSoundEnabled] = useState(false); // Muted by default
   const [isFinePointer, setIsFinePointer] = useState(true);
+  const [isDesktop, setIsDesktop] = useState(true);
   const [boardScale, setBoardScale] = useState(0.95);
+  const [waveActive, setWaveActive] = useState(false);
 
   const pressedRef = useRef(new Set());
   const pressTimestampsRef = useRef({});
   const releaseTimersRef = useRef({});
+  const waveTimerRef = useRef(null);
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
 
@@ -84,14 +87,10 @@ export default function TechStack() {
   const dynamicBoardTransform = useMotionTemplate`translate3d(0px, ${scrollBoardY}px, 0px) scale(${scrollBoardScale}) rotateX(${combinedRx}deg) rotateZ(${combinedRz}deg)`;
   const staticBoardTransform = `translate3d(0px, -14px, 0px) scale(${boardScale}) rotateX(53deg) rotateZ(-30deg)`;
 
-  // Inspector Card glides symmetrically from the left flank into dead-center plateau
+  // Inspector Card glides symmetrically from the left flank into dead-center plateau (desktop only)
   const cardX = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [-32, 0, 0, -24]);
   const cardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [34, 0, 0, -34]);
   const cardOpacity = useTransform(smoothScroll, [0, 0.22, 0.78, 1], [0.15, 1, 1, 0.15]);
-
-  // Mobile keypad smooth scroll rise/settle
-  const mobY = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [36, 0, 0, -28]);
-  const mobScale = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [0.94, 1, 1, 0.95]);
 
   const skills = profile.keyboardSkills;
   const categories = profile.skillCategories;
@@ -109,7 +108,11 @@ export default function TechStack() {
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const syncPointer = () => setIsFinePointer(mq.matches);
+    const deskMq = window.matchMedia('(min-width: 1024px) and (hover: hover)');
+    const syncPointer = () => {
+      setIsFinePointer(mq.matches);
+      setIsDesktop(deskMq.matches);
+    };
     const syncScale = () => {
       const w = window.innerWidth;
       if (w >= 1280) setBoardScale(0.96);
@@ -121,13 +124,33 @@ export default function TechStack() {
     syncPointer();
     syncScale();
     mq.addEventListener?.('change', syncPointer);
+    deskMq.addEventListener?.('change', syncPointer);
     window.addEventListener('resize', syncScale, { passive: true });
     return () => {
       mq.removeEventListener?.('change', syncPointer);
+      deskMq.removeEventListener?.('change', syncPointer);
       window.removeEventListener('resize', syncScale);
       Object.values(releaseTimersRef.current).forEach(clearTimeout);
+      if (waveTimerRef.current) clearTimeout(waveTimerRef.current);
     };
   }, []);
+
+  // Trigger the diagonal mechanical entrance wave ONCE per section entry (never replays on key tap/release!)
+  useEffect(() => {
+    if (waveTimerRef.current) {
+      clearTimeout(waveTimerRef.current);
+      waveTimerRef.current = null;
+    }
+    if (sectionInView && !prefersReduced) {
+      setWaveActive(true);
+      waveTimerRef.current = setTimeout(() => {
+        setWaveActive(false);
+        waveTimerRef.current = null;
+      }, 680);
+    } else {
+      setWaveActive(false);
+    }
+  }, [sectionInView, prefersReduced]);
 
   const indexById = useMemo(() => {
     const map = {};
@@ -164,6 +187,13 @@ export default function TechStack() {
 
   const pressKey = useCallback(
     (skill) => {
+      // Immediately end any entrance wave so tapping keys feels 100% crisp and never replays wave bounce
+      if (waveTimerRef.current) {
+        clearTimeout(waveTimerRef.current);
+        waveTimerRef.current = null;
+      }
+      setWaveActive(false);
+
       if (releaseTimersRef.current[skill.id]) {
         clearTimeout(releaseTimersRef.current[skill.id]);
         delete releaseTimersRef.current[skill.id];
@@ -372,10 +402,10 @@ export default function TechStack() {
           onMouseLeave={handleStageLeave}
           className="mt-8 grid items-center gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-10"
         >
-          {/* Ultra-Premium Fixed-Size Hardware Spec Inspector Card (scroll-linked glide, crisp text) */}
+          {/* Ultra-Premium Fixed-Size Hardware Spec Inspector Card (desktop scroll glide, 100% locked on mobile) */}
           <motion.div
             style={
-              prefersReduced
+              prefersReduced || !isDesktop
                 ? undefined
                 : { x: cardX, y: cardY, opacity: cardOpacity }
             }
@@ -383,7 +413,7 @@ export default function TechStack() {
           >
             <div
               style={{ boxShadow: 'var(--shadow-card-hover)' }}
-              className="relative h-[348px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-colors duration-300"
+              className="relative h-[346px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-colors duration-200 sm:h-[348px]"
             >
               {/* Dynamic 2.5px Brand-Colored Top Accent Line */}
               <div
@@ -407,7 +437,7 @@ export default function TechStack() {
                 className="pointer-events-none absolute inset-0 transition-all duration-300"
               />
 
-              <div className="relative z-10 flex h-[calc(100%-2.5px)] flex-col p-6">
+              <div className="relative z-10 flex h-[calc(100%-2.5px)] flex-col p-4 sm:p-6">
                 <div className="relative flex-1">
                   {displayedSkill ? (
                     <div
@@ -461,8 +491,8 @@ export default function TechStack() {
                         {displayedSkill.tagline}
                       </p>
 
-                      {/* Fixed-Height Recessed Spec Tray (zero clipping for 1 or 2 rows of chips) */}
-                      <div className="mt-3.5 flex h-[100px] shrink-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 px-3.5 py-2.5">
+                      {/* Fixed-Height Recessed Spec Tray (zero clipping or reflow across all 20 skills on narrow phones) */}
+                      <div className="mt-3.5 flex h-[108px] shrink-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 px-3 py-2.5 sm:h-[100px] sm:px-3.5">
                         <div className="flex h-4 shrink-0 items-center gap-1.5">
                           <span
                             style={{ backgroundColor: displayedAccent }}
@@ -474,11 +504,11 @@ export default function TechStack() {
                         </div>
 
                         {displayedSkill.specs?.length > 0 && (
-                          <div className="mt-2 flex flex-wrap content-start gap-1.5">
+                          <div className="mt-2 flex flex-wrap content-start gap-1 sm:gap-1.5">
                             {displayedSkill.specs.map((spec) => (
                               <span
                                 key={spec}
-                                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-[3.5px] font-mono text-[10.5px] font-medium leading-tight text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-[3px] font-mono text-[10px] font-medium leading-tight text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-2.5 sm:py-[3.5px] sm:text-[10.5px]"
                               >
                                 {spec}
                               </span>
@@ -522,8 +552,8 @@ export default function TechStack() {
                           : 'Tap any 3D keycap below to inspect how I use each technology across web apps and internal Power Platform tools.'}
                       </p>
 
-                      {/* Matching 100px Recessed Tray Previewing All 4 Categories */}
-                      <div className="mt-3.5 flex h-[100px] shrink-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 px-3.5 py-2.5">
+                      {/* Matching Recessed Tray Previewing All 4 Categories */}
+                      <div className="mt-3.5 flex h-[108px] shrink-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 px-3 py-2.5 sm:h-[100px] sm:px-3.5">
                         <div className="flex h-4 shrink-0 items-center gap-1.5">
                           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-2)]" />
                           <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
@@ -655,7 +685,7 @@ export default function TechStack() {
                             key={skill.id}
                             type="button"
                             data-pressed={isPressed ? 'true' : 'false'}
-                            data-wave={sectionInView && !prefersReduced ? 'true' : 'false'}
+                            data-wave={waveActive ? 'true' : 'false'}
                             data-selected={isSelected ? 'true' : 'false'}
                             data-dimmed={isDimmed ? 'true' : 'false'}
                             aria-pressed={selectedSkill?.id === skill.id}
@@ -729,11 +759,8 @@ export default function TechStack() {
             </div>
           </div>
 
-          {/* Mobile Centered Tactile 3D 5×4 Keypad (< 640px) — Scroll-linked rise & diagonal wave */}
-          <motion.div
-            style={prefersReduced ? undefined : { y: mobY, scale: mobScale }}
-            className="mx-auto w-full max-w-sm sm:hidden"
-          >
+          {/* Mobile Centered Tactile 3D 5×4 Keypad (< 640px) — 100% locked position, zero scroll/tap jitter */}
+          <div className="mx-auto w-full max-w-sm sm:hidden">
             <div
               style={{
                 backgroundColor: 'var(--kb-mob-bg)',
@@ -756,7 +783,7 @@ export default function TechStack() {
                       key={skill.id}
                       type="button"
                       data-pressed={isPressed ? 'true' : 'false'}
-                      data-wave={sectionInView && !prefersReduced ? 'true' : 'false'}
+                      data-wave={waveActive ? 'true' : 'false'}
                       data-selected={isSelected ? 'true' : 'false'}
                       aria-pressed={selectedSkill?.id === skill.id}
                       aria-label={`${skill.name} — ${skill.category}`}
@@ -768,11 +795,16 @@ export default function TechStack() {
                       }}
                       onPointerDown={() => pressKey(skill)}
                       onPointerUp={() => releaseKey(skill)}
-                      onPointerLeave={() => releaseKey(skill)}
                       onPointerCancel={() => releaseKey(skill)}
-                      onClick={() => {
-                        if (!pressedRef.current.has(skill.id)) {
-                          tapSkillPill(skill);
+                      onKeyDown={(e) => {
+                        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+                          e.preventDefault();
+                          pressKey(skill);
+                        }
+                      }}
+                      onKeyUp={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          releaseKey(skill);
                         }
                       }}
                       className="mob-key flex min-h-[54px] w-full touch-manipulation flex-col items-center justify-center rounded-xl p-1.5"
@@ -787,7 +819,7 @@ export default function TechStack() {
                 })}
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* Organized Recruiter Quick-Scan Directory (4 Clean Category Groups, bidirectional stagger) */}

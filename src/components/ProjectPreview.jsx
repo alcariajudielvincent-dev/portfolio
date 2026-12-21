@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -6,19 +6,16 @@ const ease = [0.22, 1, 0.36, 1];
 
 const slideVariants = {
   enter: (dir) => ({
-    x: dir >= 0 ? '24%' : '-24%',
+    x: dir >= 0 ? '18%' : '-18%',
     opacity: 0,
-    scale: 0.97,
   }),
   center: {
     x: 0,
     opacity: 1,
-    scale: 1,
   },
   exit: (dir) => ({
-    x: dir >= 0 ? '-20%' : '20%',
+    x: dir >= 0 ? '-14%' : '14%',
     opacity: 0,
-    scale: 0.97,
   }),
 };
 
@@ -38,6 +35,10 @@ export default function ProjectPreview({
   const [activeIdx, setActiveIdx] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
+
+  const manualPauseTimerRef = useRef(null);
+  const touchStartRef = useRef(null);
+  const swipedRef = useRef(false);
 
   // Build normalized slides list from `screenshots[]`, or fallback to `desktopImage` / `mobileImage`
   const rawSlides =
@@ -65,17 +66,34 @@ export default function ProjectPreview({
     });
   };
 
+  // Pause auto-play briefly after any manual tap or swipe so it never fights the user's thumb
+  const pauseBrieflyAfterInteract = useCallback(() => {
+    setIsPaused(true);
+    if (manualPauseTimerRef.current) clearTimeout(manualPauseTimerRef.current);
+    manualPauseTimerRef.current = setTimeout(() => {
+      setIsPaused(false);
+    }, 6500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (manualPauseTimerRef.current) clearTimeout(manualPauseTimerRef.current);
+    };
+  }, []);
+
   const stepSlide = useCallback(
-    (delta) => {
+    (delta, isManual = false) => {
       if (slides.length <= 1) return;
+      if (isManual) pauseBrieflyAfterInteract();
       setDirection(delta >= 0 ? 1 : -1);
       setActiveIdx((prev) => (prev + delta + slides.length) % slides.length);
     },
-    [slides.length]
+    [slides.length, pauseBrieflyAfterInteract]
   );
 
   const jumpToSlide = (targetIdx) => {
     if (targetIdx === safeIdx) return;
+    pauseBrieflyAfterInteract();
     setDirection(targetIdx > safeIdx ? 1 : -1);
     setActiveIdx(targetIdx);
   };
@@ -93,13 +111,13 @@ export default function ProjectPreview({
     });
   }, [hasMultiple, safeIdx, slides]);
 
-  // Gentle auto-advance on cards when multiple screens are present (pauses on hover)
+  // Gentle auto-advance on cards when multiple screens are present (pauses on hover/interact)
   useEffect(() => {
     if (!autoPlay || !hasMultiple || isPaused || prefersReduced) return;
     const id = setInterval(() => {
       setDirection(1);
       setActiveIdx((prev) => (prev + 1) % slides.length);
-    }, 3600);
+    }, 3800);
     return () => clearInterval(id);
   }, [autoPlay, hasMultiple, isPaused, prefersReduced, slides.length]);
 
@@ -109,15 +127,37 @@ export default function ProjectPreview({
     const onKeyDown = (e) => {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        stepSlide(1);
+        stepSlide(1, true);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        stepSlide(-1);
+        stepSlide(-1, true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [expanded, hasMultiple, stepSlide]);
+
+  // Touch swipe handlers for effortless mobile carousel browsing
+  const handleTouchStart = (e) => {
+    if (!hasMultiple || !e.touches || e.touches.length !== 1) return;
+    swipedRef.current = false;
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+  };
+
+  const handleTouchEnd = (e) => {
+    if (!hasMultiple || !touchStartRef.current || !e.changedTouches?.[0]) return;
+    const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+
+    if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      swipedRef.current = true;
+      stepSlide(dx < 0 ? 1 : -1, true);
+    }
+  };
 
   // Mode 1: Real Screenshots / Animated Multi-Screen Carousel
   if (activeSlide) {
@@ -127,8 +167,18 @@ export default function ProjectPreview({
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onClick={(e) => {
+          if (swipedRef.current) {
+            e.stopPropagation();
+            swipedRef.current = false;
+          }
+        }}
         className={`relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5 sm:p-3 ${
-          expanded ? '' : 'aspect-[16/10] lg:aspect-[16/9.4] [@media(min-height:800px)]:aspect-[16/10]'
+          expanded
+            ? ''
+            : 'aspect-[16/11] sm:aspect-[16/10] lg:aspect-[16/9.4] [@media(min-height:800px)]:aspect-[16/10]'
         }`}
       >
         {/* Subtle Steel Cobalt studio backlight behind device */}
@@ -141,13 +191,13 @@ export default function ProjectPreview({
           }}
         />
 
-        {/* Animated Slide Stage */}
+        {/* Locked-Height Slide Stage (absolute cross-slide prevents any mobile collapse or overlap) */}
         <div
-          className={`relative z-10 my-auto flex w-full items-center justify-center overflow-hidden ${
-            expanded ? 'min-h-[220px] sm:min-h-[290px]' : ''
+          className={`relative z-10 w-full flex-1 overflow-hidden ${
+            expanded ? 'aspect-[16/10] min-h-[200px] sm:min-h-[300px]' : 'min-h-[145px]'
           }`}
         >
-          <AnimatePresence initial={false} custom={direction} mode="popLayout">
+          <AnimatePresence initial={false} custom={direction}>
             <motion.div
               key={activeSlide.id || activeSlide.src}
               custom={direction}
@@ -159,18 +209,17 @@ export default function ProjectPreview({
                 prefersReduced
                   ? { duration: 0.12 }
                   : {
-                      x: { type: 'spring', stiffness: 310, damping: 30 },
-                      opacity: { duration: 0.24, ease },
-                      scale: { duration: 0.28, ease },
+                      x: { duration: 0.28, ease },
+                      opacity: { duration: 0.22, ease },
                     }
               }
-              className="flex w-full items-center justify-center"
+              className="absolute inset-0 flex items-center justify-center"
             >
               {isMobileSlide ? (
                 /* Sleek Mobile Phone Bezel Slide */
                 <div
-                  className={`overflow-hidden rounded-[22px] border-[4px] border-[#18191d] bg-[#18191d] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.48)] ${
-                    expanded ? 'w-[205px] sm:w-[225px]' : 'w-[106px] sm:w-[116px]'
+                  className={`max-h-full overflow-hidden rounded-[22px] border-[4px] border-[#18191d] bg-[#18191d] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.48)] ${
+                    expanded ? 'w-[185px] sm:w-[220px]' : 'h-full w-auto max-w-[116px]'
                   }`}
                 >
                   <div className="flex justify-center bg-[#18191d] py-1" aria-hidden="true">
@@ -179,22 +228,23 @@ export default function ProjectPreview({
                   <img
                     src={activeSlide.src}
                     alt={`${title} — ${activeSlide.label}`}
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
+                    draggable={false}
                     onError={() => markFailed(activeSlide.src)}
                     className="block aspect-[9/17] w-full bg-white object-cover object-top"
                   />
                 </div>
               ) : (
-                /* Sleek Desktop Browser Window Frame Slide */
+                /* Sleek Desktop Browser Window Frame Slide (fits cleanly on every phone & desktop) */
                 <div
-                  className={`w-full overflow-hidden rounded-lg border border-black/15 bg-white shadow-[0_12px_28px_-12px_rgba(0,0,0,0.38)] transition-transform duration-500 ${
-                    expanded ? '' : 'group-hover:-translate-y-0.5'
+                  className={`flex max-h-full w-full flex-col overflow-hidden rounded-lg border border-black/15 bg-white shadow-[0_12px_28px_-12px_rgba(0,0,0,0.38)] transition-transform duration-300 ${
+                    expanded ? '' : 'sm:group-hover:-translate-y-0.5'
                   }`}
                 >
                   <div
                     aria-hidden="true"
-                    className="flex items-center justify-between border-b border-black/10 bg-[#f4f5f7] px-2.5 py-1"
+                    className="flex shrink-0 items-center justify-between border-b border-black/10 bg-[#f4f5f7] px-2.5 py-1"
                   >
                     <div className="flex items-center gap-1">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#ff5f57]" />
@@ -208,20 +258,23 @@ export default function ProjectPreview({
                     <span className="w-6" />
                   </div>
 
-                  <img
-                    src={activeSlide.src}
-                    alt={`${title} — ${activeSlide.label || 'Preview'}`}
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => markFailed(activeSlide.src)}
-                    className="block h-auto w-full"
-                  />
+                  <div className="relative flex-1 overflow-hidden bg-[#f8fafc]">
+                    <img
+                      src={activeSlide.src}
+                      alt={`${title} — ${activeSlide.label || 'Preview'}`}
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      onError={() => markFailed(activeSlide.src)}
+                      className="block h-full w-full object-cover object-top"
+                    />
+                  </div>
                 </div>
               )}
             </motion.div>
           </AnimatePresence>
 
-          {/* Glass Prev / Next Carousel Arrows (shown when 2+ screens exist) */}
+          {/* Thumb-Friendly Glass Prev / Next Carousel Arrows */}
           {hasMultiple && (
             <>
               <button
@@ -229,9 +282,9 @@ export default function ProjectPreview({
                 aria-label="Previous screenshot"
                 onClick={(e) => {
                   e.stopPropagation();
-                  stepSlide(-1);
+                  stepSlide(-1, true);
                 }}
-                className="absolute left-1.5 top-1/2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition-all hover:scale-105 hover:bg-black/75 active:scale-95"
+                className="absolute left-1.5 top-1/2 z-20 inline-flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-105 hover:bg-black/80 active:scale-95 sm:h-8 sm:w-8"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -240,9 +293,9 @@ export default function ProjectPreview({
                 aria-label="Next screenshot"
                 onClick={(e) => {
                   e.stopPropagation();
-                  stepSlide(1);
+                  stepSlide(1, true);
                 }}
-                className="absolute right-1.5 top-1/2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-md transition-all hover:scale-105 hover:bg-black/75 active:scale-95"
+                className="absolute right-1.5 top-1/2 z-20 inline-flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-105 hover:bg-black/80 active:scale-95 sm:h-8 sm:w-8"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -250,16 +303,19 @@ export default function ProjectPreview({
           )}
         </div>
 
-        {/* Bottom Caption + Interactive Slide Dots */}
+        {/* Bottom Caption + Thumb-Friendly Slide Dots */}
         <div className="relative z-10 mt-2 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
           <span className="truncate">
             {activeSlide.label
-              ? `${activeSlide.label} · ${isMobileSlide ? 'Mobile' : 'Desktop'}`
+              ? `${activeSlide.label} · ${safeIdx + 1}/${slides.length}`
               : 'Live App Preview'}
           </span>
 
           {hasMultiple ? (
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div
+              className="flex shrink-0 items-center gap-0.5"
+              onClick={(e) => e.stopPropagation()}
+            >
               {slides.map((slide, idx) => {
                 const active = idx === safeIdx;
                 return (
@@ -272,12 +328,16 @@ export default function ProjectPreview({
                       e.stopPropagation();
                       jumpToSlide(idx);
                     }}
-                    className={`h-1.5 rounded-full transition-all duration-250 ${
-                      active
-                        ? 'w-4 bg-[var(--signal-accent)]'
-                        : 'w-1.5 bg-[var(--text-muted)]/40 hover:bg-[var(--text-muted)]'
-                    }`}
-                  />
+                    className="inline-flex touch-manipulation items-center justify-center px-0.5 py-1.5"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all duration-200 ${
+                        active
+                          ? 'w-4 bg-[var(--signal-accent)]'
+                          : 'w-1.5 bg-[var(--text-muted)]/45 hover:bg-[var(--text-muted)]'
+                      }`}
+                    />
+                  </button>
                 );
               })}
             </div>
@@ -286,17 +346,20 @@ export default function ProjectPreview({
           )}
         </div>
 
-        {/* Expanded Modal Quick Screen Tabs (shown when 2+ screens exist inside CaseStudyDrawer) */}
+        {/* Expanded Modal Quick Screen Tabs (horizontal scroll on mobile, wrapped on desktop) */}
         {expanded && hasMultiple && (
-          <div className="relative z-10 mt-2.5 flex flex-wrap items-center justify-center gap-1.5 border-t border-[var(--border)]/70 pt-2.5">
+          <div className="chip-scrollbar relative z-10 mt-2.5 flex items-center gap-1.5 overflow-x-auto border-t border-[var(--border)]/70 pb-1 pt-2.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:pb-0">
             {slides.map((slide, idx) => {
               const active = idx === safeIdx;
               return (
                 <button
                   key={slide.id || slide.src}
                   type="button"
-                  onClick={() => jumpToSlide(idx)}
-                  className={`rounded-lg px-2.5 py-1 font-mono text-[10.5px] transition-colors ${
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    jumpToSlide(idx);
+                  }}
+                  className={`shrink-0 touch-manipulation rounded-lg px-2.5 py-1.5 font-mono text-[10.5px] transition-colors ${
                     active
                       ? 'bg-[var(--accent)] font-semibold text-[var(--accent-text)]'
                       : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -350,7 +413,7 @@ export default function ProjectPreview({
         className={`relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5 sm:p-3 ${
           expanded
             ? 'min-h-[250px]'
-            : 'aspect-[16/10] lg:aspect-[16/9.4] [@media(min-height:800px)]:aspect-[16/10]'
+            : 'aspect-[16/11] sm:aspect-[16/10] lg:aspect-[16/9.4] [@media(min-height:800px)]:aspect-[16/10]'
         }`}
       >
         {/* Subtle Steel Cobalt studio backlight matching BITTrack preview */}
@@ -362,7 +425,7 @@ export default function ProjectPreview({
           }}
         />
 
-        <div className="relative z-10 flex flex-1 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover:-translate-y-0.5">
+        <div className="relative z-10 flex flex-1 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)] transition-transform duration-500 sm:group-hover:-translate-y-0.5">
           {/* Mini App Chrome Bar */}
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-subtle)]/60 px-3 py-1.5">
             <div className="flex items-center gap-2">
