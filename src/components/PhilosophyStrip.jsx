@@ -240,6 +240,7 @@ export default function PhilosophyStrip() {
     <section
       ref={stripRef}
       aria-label="Personal Philosophy — Think, Solve, Build"
+      style={{ overflowAnchor: 'none' }}
       className="relative overflow-x-clip border-t border-[var(--border)]/70 bg-[var(--bg-clean)] py-12 sm:py-14"
     >
       {/* Subtle centered Steel Cobalt ambient halo */}
@@ -337,19 +338,18 @@ export default function PhilosophyStrip() {
                     style={{ opacity: isDimmed ? 0.58 : 1 }}
                     className="group flex touch-manipulation flex-col items-center text-center transition-opacity duration-150 focus:outline-none active:scale-[0.96]"
                   >
-                    {/* Circular Emblem Ring */}
-                    <div
-                      style={
-                        isActive
-                          ? {
-                              borderColor: 'var(--signal-accent)',
-                              boxShadow:
-                                '0 0 24px -4px color-mix(in srgb, var(--signal-accent) 55%, transparent)',
-                            }
-                          : undefined
-                      }
-                      className="relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-[var(--text-primary)]/80 bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200 sm:h-[84px] sm:w-[84px] sm:group-hover:-translate-y-0.5 sm:group-hover:border-[var(--signal-accent)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--signal-accent)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--bg-clean)]"
-                    >
+                    {/* Circular Emblem Ring (GPU-only opacity + transform highlight — zero border-width/shadow reflow) */}
+                    <div className="relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-[var(--text-primary)]/80 bg-[var(--surface)] text-[var(--text-primary)] shadow-[var(--shadow-card)] transition-transform duration-150 sm:h-[84px] sm:w-[84px] sm:group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-[var(--signal-accent)] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[var(--bg-clean)]">
+                      {/* Pre-rendered Steel Cobalt active aura toggled purely via GPU opacity */}
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          opacity: isActive ? 1 : 0,
+                          boxShadow:
+                            'inset 0 0 0 2px var(--signal-accent), 0 0 24px -4px color-mix(in srgb, var(--signal-accent) 55%, transparent)',
+                        }}
+                        className="pointer-events-none absolute -inset-[2px] rounded-full transition-opacity duration-150"
+                      />
                       <Icon active={isActive} />
                     </div>
 
@@ -431,22 +431,27 @@ export default function PhilosophyStrip() {
           })}
         </div>
 
-        {/* Fixed-Height Interactive Philosophy Readout (zero layout shift on hover/tap) */}
-        <div className="mx-auto mt-6 flex min-h-[3.75rem] max-w-xl items-center justify-center text-center sm:mt-7 sm:min-h-[2.85rem]">
-          <p
+        {/* Hard-Locked Fixed-Height Interactive Philosophy Readout (0px vertical shift at 360px-4K) */}
+        <div className="relative mx-auto mt-6 h-[84px] max-w-xl overflow-hidden text-center sm:mt-7 sm:h-[56px]">
+          <motion.p
             key={activePillar ? activePillar.id : 'default'}
-            className="skill-card-swap text-xs leading-relaxed text-[var(--text-secondary)] sm:text-[13px]"
+            initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+            className="absolute inset-0 flex items-center justify-center px-2 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-[13px]"
           >
-            {activePillar ? (
-              activePillar.description
-            ) : (
-              <>
-                Strategy on the board <span className="mx-1.5 text-[var(--signal-accent)]">·</span>{' '}
-                Patterns in the cube <span className="mx-1.5 text-[var(--signal-accent)]">·</span>{' '}
-                Precision in the code
-              </>
-            )}
-          </p>
+            <span>
+              {activePillar ? (
+                activePillar.description
+              ) : (
+                <>
+                  Strategy on the board <span className="mx-1.5 text-[var(--signal-accent)]">·</span>{' '}
+                  Patterns in the cube <span className="mx-1.5 text-[var(--signal-accent)]">·</span>{' '}
+                  Precision in the code
+                </>
+              )}
+            </span>
+          </motion.p>
         </div>
       </div>
     </section>

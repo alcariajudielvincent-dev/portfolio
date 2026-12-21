@@ -279,6 +279,7 @@ export default function TechStack() {
     <section
       id="skills"
       ref={sectionRef}
+      style={{ overflowAnchor: 'none' }}
       className="bg-studio-tint scroll-mt-20 overflow-x-clip border-y border-[var(--border)] py-14 sm:py-16 lg:flex lg:min-h-[calc(100svh-4rem)] lg:flex-col lg:justify-center lg:py-16"
     >
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
@@ -380,13 +381,19 @@ export default function TechStack() {
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="skills-cat-pill"
-                      transition={{ duration: 0.22, ease }}
-                      className="absolute inset-0 rounded-xl bg-[var(--accent)]"
-                    />
-                  )}
+                  {active &&
+                    (isDesktop ? (
+                      <motion.span
+                        layoutId="skills-cat-pill"
+                        transition={{ duration: 0.22, ease }}
+                        className="absolute inset-0 rounded-xl bg-[var(--accent)]"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-xl bg-[var(--accent)]"
+                      />
+                    ))}
                   <span className="relative z-10">{cat.label}</span>
                 </button>
               );
@@ -436,14 +443,15 @@ export default function TechStack() {
                 className="pointer-events-none absolute inset-0 transition-all duration-300"
               />
 
-              <div className="relative z-10 flex h-[calc(100%-2.5px)] flex-col p-4 sm:p-6">
-                <div className="relative flex-1">
+              <div className="relative z-10 flex h-[calc(100%-2.5px)] flex-col justify-between p-4 sm:p-6">
+                <div className="relative flex-1 overflow-hidden">
                   {displayedSkill ? (
-                    <div
+                    <motion.div
                       key={displayedSkill.id}
-                      className={`flex h-full flex-col ${
-                        prefersReduced ? '' : 'skill-card-swap'
-                      }`}
+                      initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.12, ease: 'easeOut' }}
+                      className="absolute inset-0 flex flex-col"
                     >
                       {/* Locked 52px Header Row: Sculpted Plinth + Title + Precision Index */}
                       <div className="flex h-[52px] shrink-0 items-center justify-between gap-3">
@@ -485,12 +493,12 @@ export default function TechStack() {
                         </span>
                       </div>
 
-                      {/* Locked 3-Line Editorial Description */}
-                      <p className="mt-4 line-clamp-3 h-[68px] shrink-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-sm">
+                      {/* Locked 3-Line Editorial Description (exact 68px slot for 2-line and 3-line text) */}
+                      <p className="mt-4 line-clamp-3 h-[68px] shrink-0 overflow-hidden text-[13.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-sm">
                         {displayedSkill.tagline}
                       </p>
 
-                      {/* Fixed-Height Recessed Spec Tray (zero clipping or reflow across all 20 skills on narrow phones) */}
+                      {/* Fixed-Height Recessed Spec Tray (zero clipping or reflow across all 20 skills on 360px phones) */}
                       <div className="mt-3.5 flex h-[108px] shrink-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 px-3 py-2.5 sm:h-[100px] sm:px-3.5">
                         <div className="flex h-4 shrink-0 items-center gap-1.5">
                           <span
@@ -515,13 +523,14 @@ export default function TechStack() {
                           </div>
                         )}
                       </div>
-                    </div>
+                    </motion.div>
                   ) : (
-                    <div
+                    <motion.div
                       key="idle"
-                      className={`flex h-full flex-col ${
-                        prefersReduced ? '' : 'skill-card-swap'
-                      }`}
+                      initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.12, ease: 'easeOut' }}
+                      className="absolute inset-0 flex flex-col"
                     >
                       {/* Identical 52px Header Skeleton in Idle State */}
                       <div className="flex h-[52px] shrink-0 items-center justify-between gap-3">
@@ -545,7 +554,7 @@ export default function TechStack() {
                       </div>
 
                       {/* Matching 68px Description Slot */}
-                      <p className="mt-4 h-[68px] shrink-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-sm">
+                      <p className="mt-4 line-clamp-3 h-[68px] shrink-0 overflow-hidden text-[13.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-sm">
                         {isFinePointer
                           ? 'Glide across the 3D mechanical board to preview each technology, or click any keycap to pin its specification card.'
                           : 'Tap any 3D keycap below to inspect how I use each technology across web apps and internal Power Platform tools.'}
@@ -570,7 +579,7 @@ export default function TechStack() {
                           ))}
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   )}
                 </div>
 
