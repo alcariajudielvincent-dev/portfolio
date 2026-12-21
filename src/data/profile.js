@@ -56,14 +56,14 @@ export const profile = {
       },
     ],
     // Pixel-aligned Steel Cobalt Cyber-Tech Suit + Glowing Sci-Fi Visor Shades reveal portrait
-    revealImage: '/profile-cyber-suit.png?v=3',
+    revealImage: './profile-cyber-suit.png?v=3',
   },
 
   // De-fringed transparent studio cutout PNG rendered over a dynamic Light/Dark 3D parallax backdrop
-  profileImage: '/profile-cutout-v2.png',
+  profileImage: './profile-cutout-v2.png',
 
   // Drop your PDF into public/resume.pdf and set showResumeButton to true
-  resumeUrl: '/resume.pdf',
+  resumeUrl: './resume.pdf',
   showResumeButton: false,
 
   // Public contact & social configuration
