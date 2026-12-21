@@ -113,7 +113,7 @@ export default function Contact({ onNotify }) {
   return (
     <section
       id="contact"
-      className="bg-studio-tint relative scroll-mt-20 overflow-hidden border-t border-[var(--border)] py-16 sm:py-24"
+      className="bg-studio-tint relative scroll-mt-16 overflow-hidden border-t border-[var(--border)] py-16 sm:py-24"
     >
       <InteractiveField subtle />
       <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">

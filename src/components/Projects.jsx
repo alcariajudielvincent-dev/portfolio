@@ -10,7 +10,7 @@ export default function Projects({ onSelectProject }) {
   return (
     <section
       id="works"
-      className="scroll-mt-20 bg-[var(--bg-clean)] py-16 sm:py-24"
+      className="scroll-mt-16 bg-[var(--bg-clean)] py-16 sm:py-24"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         {/* Centered Header */}

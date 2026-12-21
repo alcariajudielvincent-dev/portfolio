@@ -42,9 +42,9 @@ export const projects = [
   {
     id: 'bittrack',
     title: 'BITTrack',
-    tags: ['React', 'Tailwind CSS', 'Web App'],
+    tags: ['TypeScript', 'React', 'Supabase', 'PostgreSQL'],
     shortDesc:
-      'Minimalist internship hour-tracking web app built for Bachelor of Industrial Technology students.',
+      'Minimalist internship hour-tracking web app built with React, TypeScript, Supabase, and PostgreSQL for BIT students.',
     year: '2026',
     context: 'Personal Web App',
     status: 'In Development',
@@ -58,10 +58,10 @@ export const projects = [
       'Clean minimalist design system with scalable state structure for future exports',
     ],
     tech: [
+      { name: 'TypeScript', logoKey: 'typescript' },
       { name: 'React', logoKey: 'react' },
-      { name: 'JavaScript', logoKey: 'javascript' },
-      { name: 'HTML5', logoKey: 'html5' },
-      { name: 'CSS3', logoKey: 'css3' },
+      { name: 'Supabase', logoKey: 'supabase' },
+      { name: 'PostgreSQL', logoKey: 'postgresql' },
       { name: 'Tailwind CSS', logoKey: 'tailwind' },
     ],
     confidentialityNote: '',

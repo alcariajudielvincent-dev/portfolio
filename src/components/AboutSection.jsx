@@ -16,7 +16,7 @@ export default function AboutSection() {
   return (
     <section
       id="about"
-      className="bg-studio-tint scroll-mt-20 border-y border-[var(--border)] py-16 sm:py-24"
+      className="bg-studio-tint scroll-mt-16 border-y border-[var(--border)] py-16 sm:py-24"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         {/* Centered Clean White About Card matching TOM.DEV */}
