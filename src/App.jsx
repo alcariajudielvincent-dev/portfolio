@@ -129,10 +129,10 @@ export default function App() {
               clipPath: isToDark ? [...clipPath].reverse() : clipPath,
             },
             {
-              duration: isToDark ? 560 : 600,
+              duration: isToDark ? 900 : 950,
               easing: isToDark
-                ? 'cubic-bezier(0.32, 0.08, 0.24, 1)'
-                : 'cubic-bezier(0.22, 1, 0.36, 1)',
+                ? 'cubic-bezier(0.36, 0.06, 0.22, 1)'
+                : 'cubic-bezier(0.32, 0.08, 0.24, 1)',
               fill: 'both',
               pseudoElement: isToDark
                 ? '::view-transition-old(root)'

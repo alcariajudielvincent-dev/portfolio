@@ -227,10 +227,10 @@ export default function ProjectPreview({
           }
         }}
         style={{ touchAction: 'pan-y' }}
-        className={`relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5 sm:p-3 ${
+        className={`relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2 sm:p-3 ${
           expanded
             ? ''
-            : 'aspect-[16/11] sm:aspect-[16/10] lg:aspect-[16/9.4] [@media(min-height:800px)]:aspect-[16/10]'
+            : 'sm:aspect-[16/10] lg:aspect-[16/9.4] [@media(min-height:800px)]:aspect-[16/10]'
         }`}
       >
         {/* Subtle Steel Cobalt studio backlight behind device */}
@@ -243,10 +243,12 @@ export default function ProjectPreview({
           }}
         />
 
-        {/* Locked-Height Slide Stage (explicit aspect ratio prevents CLS & mobile collapse) */}
+        {/* Locked-Aspect Slide Stage — full edge-to-edge view on every phone, tablet & desktop (0 horizontal cut!) */}
         <div
-          className={`relative z-10 w-full flex-1 overflow-hidden ${
-            expanded ? 'aspect-[16/10] min-h-[200px] sm:min-h-[300px]' : 'min-h-[145px]'
+          className={`relative z-10 w-full overflow-hidden ${
+            expanded
+              ? 'aspect-[16/9.2] sm:aspect-[16/9]'
+              : 'aspect-[16/9.4] sm:flex-1 sm:aspect-auto'
           }`}
         >
           <AnimatePresence initial={false} custom={direction}>
@@ -310,29 +312,29 @@ export default function ProjectPreview({
                   </div>
                 </div>
               ) : (
-                /* Sleek Desktop Browser Window Frame Slide (explicit aspect box prevents collapse) */
+                /* Sleek Desktop Browser Window Frame Slide — object-contain inside exact 1440/690 frame (zero left/right crop!) */
                 <div
-                  className={`flex h-full max-h-full w-full flex-col overflow-hidden rounded-lg border border-black/15 bg-white shadow-[0_12px_28px_-12px_rgba(0,0,0,0.38)] transition-transform duration-300 ${
+                  className={`flex max-h-full w-full flex-col overflow-hidden rounded-lg border border-black/15 bg-white shadow-[0_12px_28px_-12px_rgba(0,0,0,0.38)] transition-transform duration-300 ${
                     expanded ? '' : 'sm:group-hover:-translate-y-0.5'
                   }`}
                 >
                   <div
                     aria-hidden="true"
-                    className="flex shrink-0 items-center justify-between border-b border-black/10 bg-[#f4f5f7] px-2.5 py-1"
+                    className="flex shrink-0 items-center justify-between border-b border-black/10 bg-[#f4f5f7] px-2 py-1 sm:px-2.5"
                   >
                     <div className="flex items-center gap-1">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#ff5f57]" />
                       <span className="h-1.5 w-1.5 rounded-full bg-[#febc2e]" />
                       <span className="h-1.5 w-1.5 rounded-full bg-[#28c840]" />
                     </div>
-                    <span className="max-w-[70%] truncate rounded bg-black/[0.06] px-2 py-0.5 font-mono text-[8.5px] text-[#4b5563]">
+                    <span className="max-w-[72%] truncate rounded bg-black/[0.06] px-2 py-0.5 font-mono text-[8px] text-[#4b5563] sm:text-[8.5px]">
                       {previewUrlLabel || title}
                       {activeSlide.label ? ` · ${activeSlide.label}` : ''}
                     </span>
-                    <span className="w-6" />
+                    <span className="w-4 sm:w-6" />
                   </div>
 
-                  <div className="relative flex-1 overflow-hidden bg-[#f1f5f9]">
+                  <div className="relative aspect-[1440/690] w-full overflow-hidden bg-white">
                     {/* Subtle loading shimmer while image decodes */}
                     {!isLoaded && !hasError && (
                       <div
@@ -364,7 +366,7 @@ export default function ProjectPreview({
                         draggable={false}
                         onLoad={() => handleSlideLoad(baseSrc)}
                         onError={() => handleSlideError(baseSrc)}
-                        className={`block h-full w-full object-cover object-top transition-opacity duration-200 ${
+                        className={`block h-full w-full object-contain object-center transition-opacity duration-200 ${
                           isLoaded ? 'opacity-100' : 'opacity-0'
                         }`}
                       />
@@ -375,7 +377,7 @@ export default function ProjectPreview({
             </motion.div>
           </AnimatePresence>
 
-          {/* Thumb-Friendly 44px Mobile / 32px Desktop Prev & Next Arrows (no heavy iOS blur) */}
+          {/* Compact Thumb-Friendly Prev & Next Arrows (clear of screenshot content) */}
           {hasMultiple && (
             <>
               <button
@@ -385,7 +387,7 @@ export default function ProjectPreview({
                   e.stopPropagation();
                   stepSlide(-1, true);
                 }}
-                className="absolute left-1.5 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/70 text-white transition-transform active:scale-95 sm:h-8 sm:w-8 sm:bg-black/55 sm:backdrop-blur-sm sm:hover:scale-105 sm:hover:bg-black/80"
+                className="absolute left-1 top-1/2 z-20 inline-flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/65 text-white transition-transform active:scale-95 sm:left-1.5 sm:h-8 sm:w-8 sm:bg-black/55 sm:backdrop-blur-sm sm:hover:scale-105 sm:hover:bg-black/80"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -396,7 +398,7 @@ export default function ProjectPreview({
                   e.stopPropagation();
                   stepSlide(1, true);
                 }}
-                className="absolute right-1.5 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/70 text-white transition-transform active:scale-95 sm:h-8 sm:w-8 sm:bg-black/55 sm:backdrop-blur-sm sm:hover:scale-105 sm:hover:bg-black/80"
+                className="absolute right-1 top-1/2 z-20 inline-flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/65 text-white transition-transform active:scale-95 sm:right-1.5 sm:h-8 sm:w-8 sm:bg-black/55 sm:backdrop-blur-sm sm:hover:scale-105 sm:hover:bg-black/80"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

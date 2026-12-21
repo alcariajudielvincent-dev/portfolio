@@ -100,7 +100,8 @@ export default function InteractiveField({ subtle = false, focusRight = false })
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const isStaticMobile = !isFinePointer || window.innerWidth < 768;
+    const isCoarseMobile = !isFinePointer || window.innerWidth < 768;
+    let lastFrameTime = 0;
 
     let width = 0;
     let height = 0;
@@ -305,7 +306,7 @@ export default function InteractiveField({ subtle = false, focusRight = false })
 
       buildMotherboard();
       bakeStaticBoard();
-      if (reducedMotion || isStaticMobile) drawFrame(0);
+      if (reducedMotion) drawFrame(0);
     };
 
     // Steel Cobalt CompTech telemetry palette tuned for crisp, balanced visibility across every quadrant
@@ -412,12 +413,31 @@ export default function InteractiveField({ subtle = false, focusRight = false })
       c.stroke();
     };
 
+    // Smooth elliptical text-safe quiet zone so PCB traces & pulses never clutter Hero typography on desktop OR phone
     const getZoneWeight = (px, py) => {
-      if (!focusRight || width < 768) return 1;
+      if (!focusRight || width <= 0 || height <= 0) return 1;
       const nx = px / width;
       const ny = py / height;
-      if (nx > 0.14 && nx < 0.48 && ny > 0.22 && ny < 0.78) return 0.72;
-      return 1;
+
+      if (width < 768) {
+        // Mobile: Hero heading, typing roles, intro, buttons & socials sit in the upper ~56%
+        const dx = (nx - 0.48) / 0.54;
+        const dy = (ny - 0.29) / 0.31;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= 1.25) return 1;
+        const t = Math.max(0, Math.min(1, (dist - 0.45) / 0.8));
+        const smooth = t * t * (3 - 2 * t);
+        return 0.12 + smooth * 0.88;
+      }
+
+      // Desktop: Hero typography sits in the left column (nx ~ 0.04..0.52)
+      const dx = (nx - 0.27) / 0.30;
+      const dy = (ny - 0.48) / 0.40;
+      const dist = Math.hypot(dx, dy);
+      if (dist >= 1.25) return 1;
+      const t = Math.max(0, Math.min(1, (dist - 0.42) / 0.83));
+      const smooth = t * t * (3 - 2 * t);
+      return 0.15 + smooth * 0.85;
     };
 
     // Bake all resting PCB traces and resting components once onto the offscreen canvas
@@ -563,9 +583,9 @@ export default function InteractiveField({ subtle = false, focusRight = false })
           ctx.stroke();
         }
 
-        // Gliding PCB data pulse (3 lightweight segments instead of 6)
+        // Gliding PCB data pulse (3 lightweight segments; speed-normalized on mobile ~30fps throttle)
         if (tr.hasPulse && !reducedMotion) {
-          const speedBoost = 1 + hot * 1.45;
+          const speedBoost = (1 + hot * 1.45) * (isCoarseMobile ? 1.65 : 1);
           tr.pulsePos += tr.pulseSpeed * tr.pulseDir * speedBoost;
           if (tr.pulsePos > tr.totalLen + 40) tr.pulsePos = -24;
           if (tr.pulsePos < -40) tr.pulsePos = tr.totalLen + 24;
@@ -576,8 +596,8 @@ export default function InteractiveField({ subtle = false, focusRight = false })
             const tailLen = 28;
             const steps = 3;
             const pulseRgb = tr.isCopper || hot > 0.15 ? pal.signal : pal.trace;
-            const baseAlpha =
-              (subtle ? 0.3 : 0.54) * Math.max(headZone, hot > 0.25 ? 0.8 : headZone);
+            const effectiveZone = Math.max(headZone, hot > 0.25 ? 0.8 : headZone);
+            const baseAlpha = (subtle ? 0.28 : 0.52) * effectiveZone;
 
             for (let s = 0; s < steps; s++) {
               const d1 = tr.pulsePos - tr.pulseDir * (s * (tailLen / steps));
@@ -595,8 +615,8 @@ export default function InteractiveField({ subtle = false, focusRight = false })
             }
 
             ctx.fillStyle = `rgba(${pulseRgb[0]}, ${pulseRgb[1]}, ${pulseRgb[2]}, ${Math.min(
-              0.94,
-              baseAlpha + 0.32 + hot * 0.25
+              0.92,
+              (baseAlpha + 0.3 + hot * 0.25) * Math.max(effectiveZone, 0.2)
             )})`;
             ctx.beginPath();
             ctx.arc(head.x, head.y, hot > 0.2 ? 2.4 : 1.9, 0, Math.PI * 2);
@@ -675,12 +695,16 @@ export default function InteractiveField({ subtle = false, focusRight = false })
 
     const tick = (time) => {
       if (!isVisible || reducedMotion) return;
-      drawFrame(time);
+      // Smooth 30fps cadence on mobile (same motion speed, half the GPU/battery cost), full 60fps+ on desktop
+      if (!isCoarseMobile || time - lastFrameTime >= 32) {
+        lastFrameTime = time;
+        drawFrame(time);
+      }
       rafId = window.requestAnimationFrame(tick);
     };
 
     const startLoop = () => {
-      if (reducedMotion || isStaticMobile || rafId !== null || !isVisible) return;
+      if (reducedMotion || rafId !== null || !isVisible) return;
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -735,7 +759,7 @@ export default function InteractiveField({ subtle = false, focusRight = false })
       if (nextIsDark === isDark) return;
       isDark = nextIsDark;
       bakeStaticBoard();
-      if (isVisible || reducedMotion || isStaticMobile) {
+      if (isVisible || reducedMotion) {
         drawFrame(performance.now());
       }
     };

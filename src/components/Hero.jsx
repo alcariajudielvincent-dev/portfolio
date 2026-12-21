@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  animate,
   AnimatePresence,
   motion,
   useMotionTemplate,
@@ -155,6 +156,15 @@ export default function Hero() {
   const [pulseCount, setPulseCount] = useState(0);
   const prefersReduced = useReducedMotion();
   const stageRef = useRef(null);
+  const portraitRef = useRef(null);
+  const holdTimerRef = useRef(null);
+  const touchStateRef = useRef({
+    active: false,
+    grabbed: false,
+    cancelledForScroll: false,
+    startX: 0,
+    startY: 0,
+  });
 
   // Elastic physics drag coordinates (spring back to 0, 0 on release)
   const dragX = useMotionValue(0);
@@ -220,6 +230,106 @@ export default function Hero() {
     setPulseCount((c) => c + 1);
   };
 
+  // Native Hold-and-Drag elastic physics for touch devices (150ms hold or horizontal pull grabs portrait;
+  // quick vertical swipe scrolls the page smoothly without ever fighting normal scrolling!)
+  useEffect(() => {
+    const el = portraitRef.current;
+    if (!el || isFinePointer || prefersReduced) return;
+
+    const clearHoldTimer = () => {
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+
+    const engageGrab = () => {
+      const ts = touchStateRef.current;
+      if (!ts.active || ts.grabbed || ts.cancelledForScroll) return;
+      ts.grabbed = true;
+      setIsDragging(true);
+      setPulseCount((c) => c + 1);
+    };
+
+    const onTouchStart = (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      clearHoldTimer();
+      const t = e.touches[0];
+      touchStateRef.current = {
+        active: true,
+        grabbed: false,
+        cancelledForScroll: false,
+        startX: t.clientX,
+        startY: t.clientY,
+      };
+      // Holding for 150ms engages smooth elastic grab-and-drag
+      holdTimerRef.current = setTimeout(engageGrab, 150);
+    };
+
+    const onTouchMove = (e) => {
+      const ts = touchStateRef.current;
+      if (!ts.active || !e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const rawDx = t.clientX - ts.startX;
+      const rawDy = t.clientY - ts.startY;
+
+      if (!ts.grabbed) {
+        if (ts.cancelledForScroll) return;
+        const absX = Math.abs(rawDx);
+        const absY = Math.abs(rawDy);
+        if (absY > 10 && absY > absX * 1.15) {
+          // User is scrolling vertically -> release hold timer so page scrolls naturally
+          ts.cancelledForScroll = true;
+          clearHoldTimer();
+          return;
+        }
+        if (absX > 10 && absX >= absY) {
+          // Horizontal pull immediately engages elastic grab
+          clearHoldTimer();
+          engageGrab();
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      // Smooth elastic rubber-band resistance (max ±76px stretch)
+      const maxStretch = 76;
+      const dampedX = maxStretch * Math.tanh((rawDx * 0.58) / maxStretch);
+      const dampedY = maxStretch * Math.tanh((rawDy * 0.58) / maxStretch);
+      dragX.set(dampedX);
+      dragY.set(dampedY);
+    };
+
+    const endTouchDrag = () => {
+      clearHoldTimer();
+      const ts = touchStateRef.current;
+      const wasGrabbed = ts.grabbed;
+      ts.active = false;
+      ts.grabbed = false;
+      ts.cancelledForScroll = false;
+
+      if (wasGrabbed) {
+        setIsDragging(false);
+        animate(dragX, 0, { type: 'spring', stiffness: 320, damping: 18 });
+        animate(dragY, 0, { type: 'spring', stiffness: 320, damping: 18 });
+      }
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', endTouchDrag, { passive: true });
+    el.addEventListener('touchcancel', endTouchDrag, { passive: true });
+
+    return () => {
+      clearHoldTimer();
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', endTouchDrag);
+      el.removeEventListener('touchcancel', endTouchDrag);
+    };
+  }, [isFinePointer, prefersReduced, dragX, dragY]);
+
   const scrollTo = (event, id) => {
     event.preventDefault();
     smoothScrollToId(id, 76);
@@ -232,13 +342,21 @@ export default function Hero() {
     >
       <InteractiveField focusRight />
 
-      {/* Balanced Full-Width Subtle Studio Halo */}
+      {/* Soft Text-Safe Readability Cushion so Hero typography stays razor-crisp over the animated PCB */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1]"
+        className="pointer-events-none absolute inset-0 z-[1] md:hidden"
         style={{
           background:
-            'radial-gradient(ellipse 74% 58% at 50% 48%, color-mix(in srgb, var(--signal-accent) 7%, transparent) 0%, transparent 74%)',
+            'radial-gradient(ellipse 92% 48% at 50% 26%, color-mix(in srgb, var(--bg-tint) 82%, transparent) 0%, color-mix(in srgb, var(--bg-tint) 42%, transparent) 58%, transparent 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1] hidden md:block"
+        style={{
+          background:
+            'radial-gradient(ellipse 56% 74% at 28% 50%, color-mix(in srgb, var(--bg-tint) 76%, transparent) 0%, color-mix(in srgb, var(--bg-tint) 30%, transparent) 62%, transparent 100%)',
         }}
       />
 
@@ -459,13 +577,14 @@ export default function Hero() {
                 )}
               </AnimatePresence>
 
-              {/* Elastic Draggable & 3D-Tiltable Portrait Disc */}
+              {/* Elastic Draggable & 3D-Tiltable Portrait Disc (Desktop click-drag + Mobile hold-and-drag!) */}
               <motion.div
+                ref={portraitRef}
                 drag={isFinePointer && !prefersReduced}
                 dragConstraints={{ top: 0, right: 0, bottom: 0, left: 0 }}
-                dragElastic={0.28}
+                dragElastic={0.3}
                 dragTransition={{ bounceStiffness: 320, bounceDamping: 18 }}
-                whileTap={prefersReduced ? undefined : { scale: 0.965 }}
+                whileTap={prefersReduced ? undefined : { scale: 0.97 }}
                 onDragStart={() => {
                   setIsDragging(true);
                   triggerRadarPulse();
@@ -476,24 +595,27 @@ export default function Hero() {
                   hoverY.set(0);
                 }}
                 onClick={triggerRadarPulse}
+                onContextMenu={(e) => e.preventDefault()}
                 style={{
                   x: dragX,
                   y: dragY,
                   rotateX,
                   rotateY,
+                  WebkitTouchCallout: 'none',
+                  WebkitUserSelect: 'none',
                   boxShadow: isDragging
                     ? '0 26px 50px -14px rgba(0, 0, 0, 0.34)'
                     : 'var(--shadow-card-hover)',
                 }}
                 aria-label={`${profile.fullName} interactive portrait — ${
-                  isFinePointer ? 'drag or hover to interact' : 'tap to pulse'
+                  isFinePointer ? 'drag or hover to interact' : 'hold and drag to stretch'
                 }`}
                 className={`relative z-10 flex h-[clamp(208px,56vw,260px)] w-[clamp(208px,56vw,260px)] select-none items-center justify-center overflow-hidden rounded-full border-4 border-[var(--surface)] bg-[var(--surface)] ring-1 transition-[ring-color,border-color] duration-300 sm:h-[272px] sm:w-[272px] md:h-[290px] md:w-[290px] lg:h-[336px] lg:w-[336px] xl:h-[360px] xl:w-[360px] ${
                   isDragging
                     ? 'cursor-grabbing ring-2 ring-[var(--signal-accent)]'
                     : isFinePointer
                       ? 'cursor-grab ring-[var(--border)] hover:ring-[var(--signal-accent)]/70'
-                      : 'cursor-pointer ring-[var(--border)]'
+                      : 'cursor-grab ring-[var(--border)]'
                 }`}
               >
                 {/* Layer 1: Theme-Adaptive Architectural Steel Cobalt Studio Backdrop */}
@@ -624,18 +746,26 @@ export default function Hero() {
                 </motion.div>
               </motion.div>
 
-              {/* Whisper-Quiet Interactive Hint Pill on Desktop Hover */}
-              {isFinePointer && !prefersReduced && (
+              {/* Interactive Hint Pill (Desktop hover OR subtle Mobile "HOLD & DRAG" badge) */}
+              {!prefersReduced && (
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute top-3 right-2 z-30 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/92 px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--text-muted)] shadow-sm backdrop-blur-sm transition-all duration-200 ${
-                    isHovered || isDragging
-                      ? 'translate-y-0 opacity-100'
-                      : 'translate-y-1 opacity-0'
+                  className={`pointer-events-none absolute top-2 right-1 z-30 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/92 px-2.5 py-1 font-mono text-[9.5px] font-medium text-[var(--text-muted)] shadow-sm transition-all duration-200 sm:top-3 sm:right-2 sm:text-[10px] sm:backdrop-blur-sm ${
+                    isFinePointer
+                      ? isHovered || isDragging
+                        ? 'translate-y-0 opacity-100'
+                        : 'translate-y-1 opacity-0'
+                      : 'translate-y-0 opacity-90'
                   }`}
                 >
                   <Move className="h-3 w-3 text-[var(--signal-accent)]" />
-                  <span>{isDragging ? 'SNAP BACK' : 'DRAG ME'}</span>
+                  <span>
+                    {isDragging
+                      ? 'SNAP BACK'
+                      : isFinePointer
+                        ? 'DRAG ME'
+                        : 'HOLD & DRAG'}
+                  </span>
                 </div>
               )}
             </div>
