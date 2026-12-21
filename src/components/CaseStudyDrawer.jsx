@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, Github, Lock, X } from 'lucide-react';
 import ProjectPreview from './ProjectPreview';
 import { TechLogo } from './TechLogos';
+import { lockBodyScroll } from '../utils/assetUrl';
 
 const ease = [0.22, 1, 0.36, 1];
 
@@ -34,12 +35,11 @@ export default function CaseStudyDrawer({ project, onClose }) {
       if (event.key === 'Escape') onClose();
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockBodyScroll();
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockScroll();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [project, onClose]);
@@ -67,7 +67,7 @@ export default function CaseStudyDrawer({ project, onClose }) {
           aria-labelledby="case-study-title"
           className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6"
         >
-          {/* Backdrop */}
+          {/* Backdrop (solid translucent dim on mobile to avoid iOS Safari blur jank; glass blur on md+) */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -75,15 +75,15 @@ export default function CaseStudyDrawer({ project, onClose }) {
             transition={{ duration: 0.2 }}
             onClick={onClose}
             style={{ backgroundColor: 'var(--backdrop)' }}
-            className="fixed inset-0 backdrop-blur-[3px]"
+            className="fixed inset-0 md:backdrop-blur-[3px]"
           />
 
-          {/* Centered Modal (Desktop) / Bottom Sheet (Mobile < md) */}
+          {/* Centered Modal (Desktop) / Full-Width Bottom Sheet (Mobile < md) */}
           <motion.div
             {...dialogMotion}
-            transition={{ duration: 0.28, ease }}
+            transition={{ duration: 0.26, ease }}
             style={{ boxShadow: 'var(--shadow-card-hover)' }}
-            className="relative z-10 flex max-h-[90svh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--surface)] md:max-h-[88svh] md:max-w-2xl md:rounded-2xl"
+            className="relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] md:max-h-[88dvh] md:max-w-2xl md:rounded-2xl"
           >
             {/* Mobile grab bar */}
             <div className="flex justify-center pt-2.5 pb-1 md:hidden" aria-hidden="true">
@@ -110,7 +110,10 @@ export default function CaseStudyDrawer({ project, onClose }) {
 
             {/* Scrollable Body */}
             <div
-              style={{ paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom))' }}
+              style={{
+                paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom))',
+                WebkitOverflowScrolling: 'touch',
+              }}
               className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7"
             >
               <ProjectPreview

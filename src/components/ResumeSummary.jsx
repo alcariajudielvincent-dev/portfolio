@@ -23,7 +23,7 @@ function TimelineMilestone({
   const rowRef = useRef(null);
   const nodeRef = useRef(null);
   const thresholdRef = useRef(idx === 0 ? 0.14 : 0.78);
-  const rowInView = useInView(rowRef, { once: false, amount: 0.22 });
+  const rowInView = useInView(rowRef, { once: true, amount: 'some' });
   const [isLit, setIsLit] = useState(Boolean(prefersReduced));
   const [pulseCount, setPulseCount] = useState(0);
 
@@ -153,19 +153,18 @@ function TimelineMilestone({
           />
         )}
 
-        {/* Ambient steady glow halo while the timeline beam is at/past this node */}
+        {/* Ambient steady glow halo while the timeline beam is at/past this node (pure radial gradient, zero GPU blur) */}
         <motion.span
           aria-hidden="true"
           animate={{
             opacity: isLit ? 1 : 0,
-            scale: isLit ? 1.25 : 0.7,
+            scale: isLit ? 1.32 : 0.7,
           }}
-          transition={{ duration: 0.4, ease: LUX_EASE }}
-          className="pointer-events-none absolute h-11 w-11 rounded-full"
+          transition={{ duration: 0.35, ease: LUX_EASE }}
+          className="pointer-events-none absolute h-12 w-12 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, color-mix(in srgb, var(--signal-accent) 48%, transparent) 0%, transparent 72%)',
-            filter: 'blur(6px)',
+              'radial-gradient(circle, color-mix(in srgb, var(--signal-accent) 44%, transparent) 0%, color-mix(in srgb, var(--signal-accent) 12%, transparent) 50%, transparent 74%)',
           }}
         />
 
@@ -198,24 +197,19 @@ function TimelineMilestone({
             ? { opacity: 1 }
             : {
                 opacity: 0,
-                y: 22,
-                x: isRight ? 26 : -26,
+                y: 12,
               }
         }
         animate={
           rowInView
-            ? { opacity: 1, y: 0, x: 0 }
+            ? { opacity: 1, y: 0 }
             : prefersReduced
-              ? { opacity: 1, y: 0, x: 0 }
-              : {
-                  opacity: 0.15,
-                  y: 18,
-                  x: isRight ? 20 : -20,
-                }
+              ? { opacity: 1, y: 0 }
+              : { opacity: 0, y: 12 }
         }
-        transition={{ duration: 0.8, delay: 0.12, ease: LUX_EASE }}
+        transition={{ duration: 0.42, ease: LUX_EASE }}
         style={{ boxShadow: 'var(--shadow-card)' }}
-        className={`group relative col-start-2 row-start-1 overflow-hidden rounded-2xl border bg-[var(--surface)] p-5 transition-all duration-300 hover:-translate-y-1 sm:p-6 lg:p-7 ${
+        className={`group relative col-start-2 row-start-1 overflow-hidden rounded-2xl border bg-[var(--surface)] p-5 transition-colors duration-250 sm:p-6 md:transition-transform md:hover:-translate-y-1 lg:p-7 ${
           isLit
             ? 'border-[color-mix(in_srgb,var(--signal-accent)_48%,var(--border))]'
             : 'border-[var(--border)]'
@@ -305,7 +299,7 @@ export default function ResumeSummary() {
   const headerRef = useRef(null);
   const timelineRef = useRef(null);
   const trackRef = useRef(null);
-  const headerInView = useInView(headerRef, { once: false, amount: 0.25 });
+  const headerInView = useInView(headerRef, { once: true, amount: 'some' });
   const items = profile.timeline || [];
 
   // Live scroll-driven spine progress + silky spring tracking

@@ -170,17 +170,16 @@ export default function Navbar({ theme, onToggleTheme }) {
       style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}
       className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 sm:px-6"
     >
-      {/* Floating Glassmorphic Pill Dock (always exact 1:1 scale for razor-sharp text) */}
+      {/* Floating Glassmorphic Pill Dock (high-opacity surface on mobile to avoid iOS backdrop-blur jank; glass blur on md+) */}
       <nav
         aria-label="Primary"
         style={{
-          backgroundColor: 'var(--nav-glass)',
           boxShadow:
             scrolled || mobileOpen
               ? 'var(--nav-shadow-scrolled)'
               : 'var(--nav-shadow)',
         }}
-        className="pointer-events-auto mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full border border-[var(--nav-border)] px-3 backdrop-blur-md transition-[box-shadow,background-color] duration-300 sm:h-[58px] sm:px-3.5"
+        className="pointer-events-auto mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full border border-[var(--nav-border)] bg-[var(--surface)]/95 px-3 transition-[box-shadow,background-color] duration-300 sm:h-[58px] sm:px-3.5 md:bg-[var(--nav-glass)] md:backdrop-blur-md"
       >
         {/* Left: 17D Stickers Mark + DIEL.DEV wordmark */}
         <a
@@ -325,12 +324,11 @@ export default function Navbar({ theme, onToggleTheme }) {
             initial={{ opacity: 0, y: -10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.97 }}
-            transition={{ duration: 0.24, ease: LUX_EASE }}
+            transition={{ duration: 0.22, ease: LUX_EASE }}
             style={{
-              backgroundColor: 'var(--nav-glass)',
               boxShadow: 'var(--nav-shadow-scrolled)',
             }}
-            className="pointer-events-auto mx-auto mt-2.5 max-w-5xl overflow-hidden rounded-3xl border border-[var(--nav-border)] p-3 backdrop-blur-md md:hidden"
+            className="pointer-events-auto mx-auto mt-2.5 max-w-5xl overflow-hidden rounded-3xl border border-[var(--nav-border)] bg-[var(--surface)]/98 p-3 md:hidden"
           >
             <ul className="flex flex-col gap-1">
               {NAV_LINKS.map((link, idx) => {

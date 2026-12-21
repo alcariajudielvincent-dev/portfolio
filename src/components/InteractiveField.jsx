@@ -100,6 +100,7 @@ export default function InteractiveField({ subtle = false, focusRight = false })
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const isStaticMobile = !isFinePointer || window.innerWidth < 768;
 
     let width = 0;
     let height = 0;
@@ -304,7 +305,7 @@ export default function InteractiveField({ subtle = false, focusRight = false })
 
       buildMotherboard();
       bakeStaticBoard();
-      if (reducedMotion) drawFrame(0);
+      if (reducedMotion || isStaticMobile) drawFrame(0);
     };
 
     // Steel Cobalt CompTech telemetry palette tuned for crisp, balanced visibility across every quadrant
@@ -679,7 +680,7 @@ export default function InteractiveField({ subtle = false, focusRight = false })
     };
 
     const startLoop = () => {
-      if (reducedMotion || rafId !== null || !isVisible) return;
+      if (reducedMotion || isStaticMobile || rafId !== null || !isVisible) return;
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -734,7 +735,7 @@ export default function InteractiveField({ subtle = false, focusRight = false })
       if (nextIsDark === isDark) return;
       isDark = nextIsDark;
       bakeStaticBoard();
-      if (isVisible || reducedMotion) {
+      if (isVisible || reducedMotion || isStaticMobile) {
         drawFrame(performance.now());
       }
     };

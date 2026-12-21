@@ -229,7 +229,7 @@ const PILLARS = [
 export default function PhilosophyStrip() {
   const prefersReduced = useReducedMotion();
   const stripRef = useRef(null);
-  const inView = useInView(stripRef, { once: false, amount: 0.3 });
+  const inView = useInView(stripRef, { once: true, amount: 'some' });
   const [hoveredId, setHoveredId] = useState(null);
   const [pinnedId, setPinnedId] = useState(null);
 

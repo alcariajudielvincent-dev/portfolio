@@ -23,10 +23,7 @@ export default function Footer({ theme = 'dark' }) {
       id="site-footer"
       className="border-t border-[var(--border)] bg-[var(--footer-bg)] text-[var(--footer-text)]"
     >
-      <div
-        style={{ paddingBottom: 'calc(1.15rem + env(safe-area-inset-bottom))' }}
-        className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 pt-4.5 text-center sm:px-6 md:flex-row md:text-left"
-      >
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-4.5 text-center sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:flex-row md:text-left">
         {/* Left: Brand + Copyright (single crisp line) */}
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 md:flex-nowrap md:justify-start">
           <a

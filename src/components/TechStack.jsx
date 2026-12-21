@@ -53,8 +53,8 @@ export default function TechStack() {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
 
-  // Bidirectional scroll tracking (works identically scrolling DOWN from top or UP from bottom)
-  const sectionInView = useInView(sectionRef, { once: false, amount: 0.22 });
+  // Trigger immediately when any portion enters view and never re-hide on short mobile viewports
+  const sectionInView = useInView(sectionRef, { once: true, amount: 'some' });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],
@@ -87,10 +87,9 @@ export default function TechStack() {
   const dynamicBoardTransform = useMotionTemplate`translate3d(0px, ${scrollBoardY}px, 0px) scale(${scrollBoardScale}) rotateX(${combinedRx}deg) rotateZ(${combinedRz}deg)`;
   const staticBoardTransform = `translate3d(0px, -14px, 0px) scale(${boardScale}) rotateX(53deg) rotateZ(-30deg)`;
 
-  // Inspector Card glides symmetrically from the left flank into dead-center plateau (desktop only)
-  const cardX = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [-32, 0, 0, -24]);
-  const cardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [34, 0, 0, -34]);
-  const cardOpacity = useTransform(smoothScroll, [0, 0.22, 0.78, 1], [0.15, 1, 1, 0.15]);
+  // Inspector Card glides gently from the left flank on desktop only (always 100% opaque — never stuck dim!)
+  const cardX = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [-24, 0, 0, -16]);
+  const cardY = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [24, 0, 0, -24]);
 
   const skills = profile.keyboardSkills;
   const categories = profile.skillCategories;
@@ -402,12 +401,12 @@ export default function TechStack() {
           onMouseLeave={handleStageLeave}
           className="mt-8 grid items-center gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-10"
         >
-          {/* Ultra-Premium Fixed-Size Hardware Spec Inspector Card (desktop scroll glide, 100% locked on mobile) */}
+          {/* Ultra-Premium Fixed-Size Hardware Spec Inspector Card (always opacity: 1; desktop-only subtle glide) */}
           <motion.div
             style={
               prefersReduced || !isDesktop
                 ? undefined
-                : { x: cardX, y: cardY, opacity: cardOpacity }
+                : { x: cardX, y: cardY }
             }
             className="mx-auto w-full max-w-lg lg:col-span-5 lg:mx-0 lg:max-w-none"
           >

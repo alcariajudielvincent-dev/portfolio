@@ -709,8 +709,8 @@ export default function AboutSection() {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(true);
-  // Bidirectional reveal: replays smoothly scrolling down OR scrolling back up
-  const sectionInView = useInView(sectionRef, { once: false, amount: 0.2 });
+  // Reliable once-reveal with `amount: 'some'` so tall mobile layouts never re-dim or flicker
+  const sectionInView = useInView(sectionRef, { once: true, amount: 'some' });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],

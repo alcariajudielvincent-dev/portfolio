@@ -212,7 +212,7 @@ export default function Projects({ onSelectProject }) {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(true);
-  const inView = useInView(sectionRef, { once: false, amount: 0.15 });
+  const inView = useInView(sectionRef, { once: true, amount: 'some' });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],

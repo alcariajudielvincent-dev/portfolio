@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
 const ease = [0.22, 1, 0.36, 1];
 
 const slideVariants = {
   enter: (dir) => ({
-    x: dir >= 0 ? '18%' : '-18%',
+    x: dir >= 0 ? '16%' : '-16%',
     opacity: 0,
   }),
   center: {
@@ -14,7 +15,7 @@ const slideVariants = {
     opacity: 1,
   },
   exit: (dir) => ({
-    x: dir >= 0 ? '-14%' : '14%',
+    x: dir >= 0 ? '-12%' : '12%',
     opacity: 0,
   }),
 };
@@ -31,40 +32,45 @@ export default function ProjectPreview({
   autoPlay = false,
 }) {
   const prefersReduced = useReducedMotion();
-  const [failedSrcs, setFailedSrcs] = useState(() => new Set());
   const [activeIdx, setActiveIdx] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
+
+  // Per-slide load/retry state — NEVER removes slides or collapses the carousel on a transient mobile error
+  const [loadedSrcs, setLoadedSrcs] = useState(() => new Set());
+  const [retryCounts, setRetryCounts] = useState({});
+  const [errorSrcs, setErrorSrcs] = useState(() => new Set());
+  const [singleImgFailed, setSingleImgFailed] = useState(false);
 
   const manualPauseTimerRef = useRef(null);
   const touchStartRef = useRef(null);
   const swipedRef = useRef(false);
 
-  // Build normalized slides list from `screenshots[]`, or fallback to `desktopImage` / `mobileImage`
-  const rawSlides =
-    screenshots?.length > 0
-      ? screenshots
-      : [
-          ...(desktopImage
-            ? [{ id: 'desktop', label: 'Desktop', src: desktopImage, device: 'desktop' }]
-            : []),
-          ...(mobileImage
-            ? [{ id: 'mobile', label: 'Mobile', src: mobileImage, device: 'mobile' }]
-            : []),
-        ];
+  // Build normalized slides list with safe `import.meta.env.BASE_URL` resolution
+  const slides = useMemo(() => {
+    const rawSlides =
+      screenshots?.length > 0
+        ? screenshots
+        : [
+            ...(desktopImage
+              ? [{ id: 'desktop', label: 'Desktop', src: desktopImage, device: 'desktop' }]
+              : []),
+            ...(mobileImage
+              ? [{ id: 'mobile', label: 'Mobile', src: mobileImage, device: 'mobile' }]
+              : []),
+          ];
 
-  const slides = rawSlides.filter((s) => s?.src && !failedSrcs.has(s.src));
+    return rawSlides
+      .filter((s) => Boolean(s?.src))
+      .map((s) => ({
+        ...s,
+        resolvedSrc: resolveAssetUrl(s.src),
+      }));
+  }, [screenshots, desktopImage, mobileImage]);
+
   const safeIdx = slides.length > 0 ? activeIdx % slides.length : 0;
   const activeSlide = slides[safeIdx];
   const hasMultiple = slides.length > 1;
-
-  const markFailed = (src) => {
-    setFailedSrcs((prev) => {
-      const next = new Set(prev);
-      next.add(src);
-      return next;
-    });
-  };
 
   // Pause auto-play briefly after any manual tap or swipe so it never fights the user's thumb
   const pauseBrieflyAfterInteract = useCallback(() => {
@@ -98,18 +104,16 @@ export default function ProjectPreview({
     setActiveIdx(targetIdx);
   };
 
-  // Preload next & previous slide images so carousel transitions are instant with zero blank frame
+  // Preload ONLY the next slide (keeps iOS Safari memory lean instead of decoding all 10 PNGs at once)
   useEffect(() => {
     if (!hasMultiple || typeof window === 'undefined') return;
     const nextSlide = slides[(safeIdx + 1) % slides.length];
-    const prevSlide = slides[(safeIdx - 1 + slides.length) % slides.length];
-    [nextSlide, prevSlide].forEach((s) => {
-      if (s?.src) {
-        const preload = new window.Image();
-        preload.src = s.src;
-      }
-    });
-  }, [hasMultiple, safeIdx, slides]);
+    if (nextSlide?.resolvedSrc && !loadedSrcs.has(nextSlide.resolvedSrc)) {
+      const preload = new window.Image();
+      preload.decoding = 'async';
+      preload.src = nextSlide.resolvedSrc;
+    }
+  }, [hasMultiple, safeIdx, slides, loadedSrcs]);
 
   // Gentle auto-advance on cards when multiple screens are present (pauses on hover/interact)
   useEffect(() => {
@@ -137,7 +141,7 @@ export default function ProjectPreview({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [expanded, hasMultiple, stepSlide]);
 
-  // Touch swipe handlers for effortless mobile carousel browsing
+  // Touch swipe handlers for effortless mobile carousel browsing (`touch-action: pan-y` keeps vertical scroll silky)
   const handleTouchStart = (e) => {
     if (!hasMultiple || !e.touches || e.touches.length !== 1) return;
     swipedRef.current = false;
@@ -159,9 +163,56 @@ export default function ProjectPreview({
     }
   };
 
+  const handleSlideLoad = (baseSrc) => {
+    setLoadedSrcs((prev) => {
+      if (prev.has(baseSrc)) return prev;
+      const next = new Set(prev);
+      next.add(baseSrc);
+      return next;
+    });
+    setErrorSrcs((prev) => {
+      if (!prev.has(baseSrc)) return prev;
+      const next = new Set(prev);
+      next.delete(baseSrc);
+      return next;
+    });
+  };
+
+  const handleSlideError = (baseSrc) => {
+    const attempts = retryCounts[baseSrc] || 0;
+    if (attempts < 1) {
+      // Automatic silent retry once for transient mobile / Safari decode aborts
+      setRetryCounts((prev) => ({ ...prev, [baseSrc]: attempts + 1 }));
+      return;
+    }
+    setErrorSrcs((prev) => {
+      const next = new Set(prev);
+      next.add(baseSrc);
+      return next;
+    });
+  };
+
+  const handleManualRetry = (e, baseSrc) => {
+    e.stopPropagation();
+    setErrorSrcs((prev) => {
+      const next = new Set(prev);
+      next.delete(baseSrc);
+      return next;
+    });
+    setRetryCounts((prev) => ({ ...prev, [baseSrc]: (prev[baseSrc] || 0) + 1 }));
+  };
+
   // Mode 1: Real Screenshots / Animated Multi-Screen Carousel
   if (activeSlide) {
     const isMobileSlide = activeSlide.device === 'mobile';
+    const baseSrc = activeSlide.resolvedSrc;
+    const retryCount = retryCounts[baseSrc] || 0;
+    const imgSrc =
+      retryCount > 0
+        ? `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}retry=${retryCount}`
+        : baseSrc;
+    const isLoaded = loadedSrcs.has(baseSrc);
+    const hasError = errorSrcs.has(baseSrc);
 
     return (
       <div
@@ -175,6 +226,7 @@ export default function ProjectPreview({
             swipedRef.current = false;
           }
         }}
+        style={{ touchAction: 'pan-y' }}
         className={`relative flex w-full flex-col justify-between overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5 sm:p-3 ${
           expanded
             ? ''
@@ -191,7 +243,7 @@ export default function ProjectPreview({
           }}
         />
 
-        {/* Locked-Height Slide Stage (absolute cross-slide prevents any mobile collapse or overlap) */}
+        {/* Locked-Height Slide Stage (explicit aspect ratio prevents CLS & mobile collapse) */}
         <div
           className={`relative z-10 w-full flex-1 overflow-hidden ${
             expanded ? 'aspect-[16/10] min-h-[200px] sm:min-h-[300px]' : 'min-h-[145px]'
@@ -199,7 +251,7 @@ export default function ProjectPreview({
         >
           <AnimatePresence initial={false} custom={direction}>
             <motion.div
-              key={activeSlide.id || activeSlide.src}
+              key={activeSlide.id || baseSrc}
               custom={direction}
               variants={prefersReduced ? undefined : slideVariants}
               initial={prefersReduced ? { opacity: 0 } : 'enter'}
@@ -209,8 +261,8 @@ export default function ProjectPreview({
                 prefersReduced
                   ? { duration: 0.12 }
                   : {
-                      x: { duration: 0.28, ease },
-                      opacity: { duration: 0.22, ease },
+                      x: { duration: 0.24, ease },
+                      opacity: { duration: 0.2, ease },
                     }
               }
               className="absolute inset-0 flex items-center justify-center"
@@ -225,20 +277,42 @@ export default function ProjectPreview({
                   <div className="flex justify-center bg-[#18191d] py-1" aria-hidden="true">
                     <span className="h-0.5 w-7 rounded-full bg-white/25" />
                   </div>
-                  <img
-                    src={activeSlide.src}
-                    alt={`${title} — ${activeSlide.label}`}
-                    loading="eager"
-                    decoding="async"
-                    draggable={false}
-                    onError={() => markFailed(activeSlide.src)}
-                    className="block aspect-[9/17] w-full bg-white object-cover object-top"
-                  />
+                  <div className="relative aspect-[9/17] w-full bg-[var(--surface)]">
+                    {!isLoaded && !hasError && (
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 animate-pulse bg-[var(--surface-subtle)]"
+                      />
+                    )}
+                    {hasError ? (
+                      <button
+                        type="button"
+                        onClick={(e) => handleManualRetry(e, baseSrc)}
+                        className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-2 text-center font-mono text-[10px] text-[var(--text-muted)]"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5 text-[var(--signal-accent)]" />
+                        <span>Tap to retry</span>
+                      </button>
+                    ) : (
+                      <img
+                        src={imgSrc}
+                        alt={`${title} — ${activeSlide.label}`}
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                        onLoad={() => handleSlideLoad(baseSrc)}
+                        onError={() => handleSlideError(baseSrc)}
+                        className={`block h-full w-full bg-white object-cover object-top transition-opacity duration-200 ${
+                          isLoaded ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                    )}
+                  </div>
                 </div>
               ) : (
-                /* Sleek Desktop Browser Window Frame Slide (fits cleanly on every phone & desktop) */
+                /* Sleek Desktop Browser Window Frame Slide (explicit aspect box prevents collapse) */
                 <div
-                  className={`flex max-h-full w-full flex-col overflow-hidden rounded-lg border border-black/15 bg-white shadow-[0_12px_28px_-12px_rgba(0,0,0,0.38)] transition-transform duration-300 ${
+                  className={`flex h-full max-h-full w-full flex-col overflow-hidden rounded-lg border border-black/15 bg-white shadow-[0_12px_28px_-12px_rgba(0,0,0,0.38)] transition-transform duration-300 ${
                     expanded ? '' : 'sm:group-hover:-translate-y-0.5'
                   }`}
                 >
@@ -258,23 +332,50 @@ export default function ProjectPreview({
                     <span className="w-6" />
                   </div>
 
-                  <div className="relative flex-1 overflow-hidden bg-[#f8fafc]">
-                    <img
-                      src={activeSlide.src}
-                      alt={`${title} — ${activeSlide.label || 'Preview'}`}
-                      loading="eager"
-                      decoding="async"
-                      draggable={false}
-                      onError={() => markFailed(activeSlide.src)}
-                      className="block h-full w-full object-cover object-top"
-                    />
+                  <div className="relative flex-1 overflow-hidden bg-[#f1f5f9]">
+                    {/* Subtle loading shimmer while image decodes */}
+                    {!isLoaded && !hasError && (
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#e2e8f0] via-[#f8fafc] to-[#e2e8f0]"
+                      />
+                    )}
+
+                    {hasError ? (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#16181d] p-4 text-center">
+                        <p className="font-mono text-[11px] font-medium text-white/85">
+                          {activeSlide.label || title} preview
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => handleManualRetry(e, baseSrc)}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1 font-mono text-[10px] font-medium text-white transition-colors hover:bg-white/20"
+                        >
+                          <RefreshCw className="h-3 w-3 text-[#68A4DF]" />
+                          <span>Retry preview</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <img
+                        src={imgSrc}
+                        alt={`${title} — ${activeSlide.label || 'Preview'}`}
+                        loading="eager"
+                        decoding="async"
+                        draggable={false}
+                        onLoad={() => handleSlideLoad(baseSrc)}
+                        onError={() => handleSlideError(baseSrc)}
+                        className={`block h-full w-full object-cover object-top transition-opacity duration-200 ${
+                          isLoaded ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                    )}
                   </div>
                 </div>
               )}
             </motion.div>
           </AnimatePresence>
 
-          {/* Thumb-Friendly Glass Prev / Next Carousel Arrows */}
+          {/* Thumb-Friendly 44px Mobile / 32px Desktop Prev & Next Arrows (no heavy iOS blur) */}
           {hasMultiple && (
             <>
               <button
@@ -284,7 +385,7 @@ export default function ProjectPreview({
                   e.stopPropagation();
                   stepSlide(-1, true);
                 }}
-                className="absolute left-1.5 top-1/2 z-20 inline-flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-105 hover:bg-black/80 active:scale-95 sm:h-8 sm:w-8"
+                className="absolute left-1.5 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/70 text-white transition-transform active:scale-95 sm:h-8 sm:w-8 sm:bg-black/55 sm:backdrop-blur-sm sm:hover:scale-105 sm:hover:bg-black/80"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -295,7 +396,7 @@ export default function ProjectPreview({
                   e.stopPropagation();
                   stepSlide(1, true);
                 }}
-                className="absolute right-1.5 top-1/2 z-20 inline-flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-105 hover:bg-black/80 active:scale-95 sm:h-8 sm:w-8"
+                className="absolute right-1.5 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border border-white/20 bg-black/70 text-white transition-transform active:scale-95 sm:h-8 sm:w-8 sm:bg-black/55 sm:backdrop-blur-sm sm:hover:scale-105 sm:hover:bg-black/80"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -320,7 +421,7 @@ export default function ProjectPreview({
                 const active = idx === safeIdx;
                 return (
                   <button
-                    key={slide.id || slide.src}
+                    key={slide.id || slide.resolvedSrc}
                     type="button"
                     aria-label={`View ${slide.label || `screen ${idx + 1}`}`}
                     aria-current={active ? 'true' : undefined}
@@ -328,7 +429,7 @@ export default function ProjectPreview({
                       e.stopPropagation();
                       jumpToSlide(idx);
                     }}
-                    className="inline-flex touch-manipulation items-center justify-center px-0.5 py-1.5"
+                    className="inline-flex touch-manipulation items-center justify-center px-0.5 py-2"
                   >
                     <span
                       className={`block h-1.5 rounded-full transition-all duration-200 ${
@@ -346,20 +447,23 @@ export default function ProjectPreview({
           )}
         </div>
 
-        {/* Expanded Modal Quick Screen Tabs (horizontal scroll on mobile, wrapped on desktop) */}
+        {/* Expanded Modal Quick Screen Tabs (smooth horizontal scroll on mobile, wrapped on desktop) */}
         {expanded && hasMultiple && (
-          <div className="chip-scrollbar relative z-10 mt-2.5 flex items-center gap-1.5 overflow-x-auto border-t border-[var(--border)]/70 pb-1 pt-2.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:pb-0">
+          <div
+            style={{ WebkitOverflowScrolling: 'touch' }}
+            className="chip-scrollbar relative z-10 mt-2.5 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain border-t border-[var(--border)]/70 pb-1 pt-2.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:pb-0"
+          >
             {slides.map((slide, idx) => {
               const active = idx === safeIdx;
               return (
                 <button
-                  key={slide.id || slide.src}
+                  key={slide.id || slide.resolvedSrc}
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     jumpToSlide(idx);
                   }}
-                  className={`shrink-0 touch-manipulation rounded-lg px-2.5 py-1.5 font-mono text-[10.5px] transition-colors ${
+                  className={`min-h-[34px] shrink-0 touch-manipulation rounded-lg px-3 py-1.5 font-mono text-[10.5px] transition-colors ${
                     active
                       ? 'bg-[var(--accent)] font-semibold text-[var(--accent-text)]'
                       : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -376,16 +480,17 @@ export default function ProjectPreview({
   }
 
   // Mode 2: Legacy single image fallback
-  if (image && !failedSrcs.has(image)) {
+  const resolvedSingleImg = resolveAssetUrl(image);
+  if (resolvedSingleImg && !singleImgFailed) {
     return (
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]">
         <img
-          src={image}
+          src={resolvedSingleImg}
           alt={title ? `${title} preview` : 'Project preview'}
           loading="lazy"
           decoding="async"
-          onError={() => markFailed(image)}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          onError={() => setSingleImgFailed(true)}
+          className="h-full w-full object-cover transition-transform duration-500 sm:group-hover:scale-[1.02]"
         />
       </div>
     );

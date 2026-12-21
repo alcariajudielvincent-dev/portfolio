@@ -52,7 +52,8 @@ export default function Contact({ onNotify }) {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
   const formCardRef = useRef(null);
-  const inView = useInView(sectionRef, { once: false, amount: 0.18 });
+  const [isDesktop, setIsDesktop] = useState(true);
+  const inView = useInView(sectionRef, { once: true, amount: 'some' });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end end'],
@@ -62,6 +63,16 @@ export default function Contact({ onNotify }) {
     damping: 28,
     restDelta: 0.01,
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px) and (hover: hover)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+
   const leftColY = useTransform(smoothScroll, [0, 0.55, 1], [24, 0, 0]);
   const rightFormY = useTransform(smoothScroll, [0, 0.55, 1], [36, 0, 0]);
   const localTime = useManilaTime();
@@ -214,7 +225,7 @@ export default function Contact({ onNotify }) {
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           {/* LEFT COLUMN: Editorial Availability & Direct Channels */}
           <motion.div
-            style={prefersReduced ? undefined : { y: leftColY }}
+            style={prefersReduced || !isDesktop ? undefined : { y: leftColY }}
             className="lg:col-span-5"
           >
             <motion.div
@@ -464,7 +475,7 @@ export default function Contact({ onNotify }) {
               '--mx': '50%',
               '--my': '0%',
               boxShadow: 'var(--shadow-card)',
-              ...(prefersReduced ? {} : { y: rightFormY }),
+              ...(prefersReduced || !isDesktop ? {} : { y: rightFormY }),
             }}
             className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/98 p-5 sm:p-6 lg:col-span-7 [@media(min-height:800px)]:p-7"
           >
