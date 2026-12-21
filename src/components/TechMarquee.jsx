@@ -1,46 +1,53 @@
 import { profile } from '../data/profile';
-
-function TriangleDivider() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
-      fill="currentColor"
-    >
-      <path d="M8 2.2C8.9 5.9 10.6 9.8 14 13.4C11.4 12.1 9.5 11.7 8 11.7C6.5 11.7 4.6 12.1 2 13.4C5.4 9.8 7.1 5.9 8 2.2Z" />
-    </svg>
-  );
-}
+import { smoothScrollToId } from '../utils/smoothScroll';
+import { TechLogo } from './TechLogos';
 
 export default function TechMarquee() {
-  const items = profile.marqueeItems;
+  const techItems = profile.keyboardSkills.filter((skill) => !skill.isAction);
+
+  const jumpToStack = (event) => {
+    event.preventDefault();
+    smoothScrollToId('skills', 76);
+  };
 
   return (
     <div
-      aria-label="Developer focus highlights"
-      className="marquee-wrapper relative overflow-hidden border-y border-[var(--border)] bg-[var(--surface)] py-3.5"
+      id="hero-marquee"
+      aria-label="Core technology stack marquee"
+      className="marquee-wrapper relative overflow-hidden border-y border-[var(--border)] bg-[var(--surface)]/85 py-2 backdrop-blur-sm sm:py-2.5"
     >
-      <div className="animate-marquee flex items-center">
-        {[0, 1].map((loopIdx) => (
-          <div
-            key={loopIdx}
-            aria-hidden={loopIdx === 1}
-            className="flex shrink-0 items-center gap-8 pr-8 sm:gap-10 sm:pr-10"
-          >
-            {items.map((label) => (
-              <div
-                key={`${loopIdx}-${label}`}
-                className="flex items-center gap-8 sm:gap-10"
-              >
-                <span className="whitespace-nowrap font-display text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)] sm:text-[15px]">
-                  {label}
-                </span>
-                <TriangleDivider />
-              </div>
-            ))}
-          </div>
-        ))}
+      <div className="marquee-viewport overflow-hidden py-1.5">
+        <div className="animate-marquee flex items-center">
+          {[0, 1].map((loopIdx) => (
+            <div
+              key={loopIdx}
+              aria-hidden={loopIdx === 1}
+              className="flex shrink-0 items-center gap-3 pr-3 sm:gap-3.5 sm:pr-3.5"
+            >
+              {techItems.map((item) => {
+                const pillAccent = item.accentColor || item.color;
+                return (
+                  <a
+                    key={`${loopIdx}-${item.id}`}
+                    href="#skills"
+                    tabIndex={loopIdx === 1 ? -1 : 0}
+                    onClick={jumpToStack}
+                    title={`${item.name} — ${item.category} (Jump to Tech Stack)`}
+                    style={{ '--pill-accent': pillAccent }}
+                    className="marquee-pill group inline-flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--bg-clean)]/90 px-3.5 py-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)] active:scale-[0.97]"
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-110">
+                      <TechLogo logoKey={item.logoKey} className="h-[18px] w-[18px]" />
+                    </span>
+                    <span className="whitespace-nowrap font-display text-[13px] font-semibold tracking-[-0.01em]">
+                      {item.name}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

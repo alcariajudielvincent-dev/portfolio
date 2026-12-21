@@ -18,7 +18,7 @@ export const profile = {
   roleBadge: 'Web Dev Intern',
   company: 'Mercedes-Benz Group Services Phils., Inc.',
   companyShort: 'MBGSP',
-  department: 'Web Development Department',
+  department: 'Business Solutions – Web Dev Department',
   program: 'Bachelor of Industrial Technology — Major in Computer Technology',
   yearLevel: '4th Year (Ongoing)',
   school: 'Cebu Technological University – Argao Campus',
@@ -30,18 +30,58 @@ export const profile = {
   aboutBio:
     "I'm a 4th-year Bachelor of Industrial Technology — Major in Computer Technology student at Cebu Technological University – Argao Campus, currently completing my internship in the Web Development Department at Mercedes-Benz Group Services Phils., Inc. Starting from foundational programming in C and C++, I now build practical internal workflow applications with Power Apps, Power Automate, SharePoint, and SQL Server alongside modern full-stack web apps using React, TypeScript, Supabase, and PostgreSQL.",
 
-  // Drop your portrait into public/profile.jpg (supports regular headshot or transparent cutout)
-  profileImage: '/profile.jpg?v=2',
+  about: {
+    eyebrow: 'About Me',
+    headline: 'Bridging enterprise workflows and modern web craft.',
+    headlineLines: ['Bridging enterprise workflows', 'and modern web craft.'],
+    paragraphs: [
+      "I'm Judiel Vincent C. Alcaria — a 4th-year BIT Computer Technology student at CTU – Argao Campus and a Web Development Intern at Mercedes-Benz Group Services Phils., Inc. (MBGSP).",
+      'Starting from C and C++ fundamentals, I now focus on building reliable internal business tools on Microsoft Power Platform & SQL Server alongside clean, full-stack web apps with React, TypeScript, and Supabase.',
+    ],
+    highlights: [
+      {
+        label: 'Current Role',
+        value: 'Web Dev Intern',
+        sub: 'MBGSP · Business Solutions',
+      },
+      {
+        label: 'Education',
+        value: 'BIT CompTech',
+        sub: '4th Year · CTU Argao',
+      },
+      {
+        label: 'Core Craft',
+        value: 'Enterprise & Web',
+        sub: 'Power Platform · React · SQL',
+      },
+    ],
+    // Pixel-aligned Steel Cobalt Cyber-Tech Suit + Glowing Sci-Fi Visor Shades reveal portrait
+    revealImage: '/profile-cyber-suit.png?v=3',
+  },
+
+  // De-fringed transparent studio cutout PNG rendered over a dynamic Light/Dark 3D parallax backdrop
+  profileImage: '/profile-cutout-v2.png',
 
   // Drop your PDF into public/resume.pdf and set showResumeButton to true
   resumeUrl: '/resume.pdf',
   showResumeButton: false,
 
-  // Public contact & form configuration (leave empty "" until ready)
+  // Public contact & social configuration
   githubUrl: 'https://github.com/alcariajudielvincent-dev',
+  facebookUrl: 'https://www.facebook.com/share/1FFHaH4cCn/?mibextid=wwXlfr',
+  instagramUrl: 'https://www.instagram.com/judiel_alcaria/',
   linkedinUrl: '',
-  email: '',
+  email: 'alcariajudielvincent@gmail.com',
   contactEndpoint: '', // Optional: Formspree or Web3Forms POST endpoint URL
+
+  // Rotating typing / backspacing roles right below your name in the Hero
+  heroRoles: [
+    'Web Developer',
+    'Intern at MBGSP',
+    'CompTech Student',
+    'Tech Enthusiast',
+    'Power Platform Builder',
+  ],
 
   marqueeItems: [
     'Web Development Intern',
@@ -59,57 +99,42 @@ export const profile = {
     { id: 'tools-styling', label: 'Tools & Styling' },
   ],
 
-  // 20 physical keycaps (4 rows × 5 columns) arranged in clean square caps:
-  // Row 1: [C] [C++] [C#] [JS] [TS]
-  // Row 2: [HTML] [CSS] [React] [Power Apps] [Automate]
-  // Row 3: [Postgres] [Supabase] [SQL Server] [SharePoint] [Works ▸]
-  // Row 4: [Tailwind] [Fluent UI] [Vite] [Git] [GitHub]
+  // 20 physical keycaps (4 rows × 5 columns) arranged in clean contiguous blocks:
+  // Row 1: [HTML] [CSS] [JS] [TS] [React]                  <- Web Core (5)
+  // Row 2: [C] [C++] [C#] | [Tailwind] [Fluent UI]         <- C-Family (3) | Styling & UI (2)
+  // Row 3: [Power Apps] [Automate] [SharePoint] | [Vite] [Git]  <- Power Platform (3) | Build & VCS (2)
+  // Row 4: [Postgres] [Supabase] [SQL Server] | [GitHub] [Vercel] <- Databases (3) | Ship & Host (2)
   keyboardSkills: [
-    // Row 1 — Programming Languages
+    // Row 1 — Core Web Stack (5)
     {
-      id: 'c',
-      name: 'C',
+      id: 'html',
+      name: 'HTML',
       row: 1,
       group: 'languages-web',
       category: 'Languages & Web',
-      context: 'Foundational Roots',
-      color: '#283593',
-      shade: '#192266',
+      context: 'Web Foundation',
+      color: '#E34F26',
+      shade: '#A33314',
       ink: 'light',
-      logoKey: 'c',
+      logoKey: 'html',
       tagline:
-        'Where my programming journey began—building disciplined habits in structured logic, pointers, and memory fundamentals.',
-      specs: ['Structured Logic', 'Memory & Pointers', 'Algorithms'],
+        'Semantic markup and accessible document landmarks that keep every web application clean and crawl-friendly.',
+      specs: ['Semantic DOM', 'Accessibility', 'Clean Markup'],
     },
     {
-      id: 'cpp',
-      name: 'C++',
+      id: 'css',
+      name: 'CSS',
       row: 1,
       group: 'languages-web',
       category: 'Languages & Web',
-      context: 'Systems & OOP Roots',
-      color: '#00599C',
-      shade: '#003B6B',
+      context: 'Layout & Motion',
+      color: '#264DE4',
+      shade: '#18329E',
       ink: 'light',
-      logoKey: 'cpp',
+      logoKey: 'css',
       tagline:
-        'Expanded my foundation into object-oriented architecture, data structures, and performance-aware problem solving.',
-      specs: ['OOP Architecture', 'Data Structures', 'Problem Solving'],
-    },
-    {
-      id: 'csharp',
-      name: 'C#',
-      row: 1,
-      group: 'languages-web',
-      category: 'Languages & Web',
-      context: 'Microsoft / Enterprise',
-      color: '#68217A',
-      shade: '#461354',
-      ink: 'light',
-      logoKey: 'csharp',
-      tagline:
-        'Strongly-typed object-oriented development for clean business logic and structured backend services.',
-      specs: ['Typed OOP', 'Backend Logic', '.NET Ecosystem'],
+        'Responsive grids, custom CSS variables, Light/Dark theming, and tactile 3D micro-interactions.',
+      specs: ['Responsive Grid', 'Design Tokens', 'CSS 3D & Motion'],
     },
     {
       id: 'javascript',
@@ -141,42 +166,10 @@ export const profile = {
         'Primary language powering BITTrack—bringing strict type safety, predictable data contracts, and confident refactoring.',
       specs: ['Strict Typing', 'Typed APIs', 'BITTrack Core'],
     },
-
-    // Row 2 — Web Core + Power Platform
-    {
-      id: 'html',
-      name: 'HTML',
-      row: 2,
-      group: 'languages-web',
-      category: 'Languages & Web',
-      context: 'Web Foundation',
-      color: '#E34F26',
-      shade: '#A33314',
-      ink: 'light',
-      logoKey: 'html',
-      tagline:
-        'Semantic markup and accessible document landmarks that keep every web application clean and crawl-friendly.',
-      specs: ['Semantic DOM', 'Accessibility', 'Clean Markup'],
-    },
-    {
-      id: 'css',
-      name: 'CSS',
-      row: 2,
-      group: 'languages-web',
-      category: 'Languages & Web',
-      context: 'Layout & Motion',
-      color: '#264DE4',
-      shade: '#18329E',
-      ink: 'light',
-      logoKey: 'css',
-      tagline:
-        'Responsive grids, custom CSS variables, Light/Dark theming, and tactile 3D micro-interactions.',
-      specs: ['Responsive Grid', 'Design Tokens', 'CSS 3D & Motion'],
-    },
     {
       id: 'react',
       name: 'React',
-      row: 2,
+      row: 1,
       group: 'languages-web',
       category: 'Languages & Web',
       context: 'BITTrack & DIEL.DEV',
@@ -188,10 +181,89 @@ export const profile = {
         'Component-driven architecture, reusable hooks, and responsive state flows for modern web applications.',
       specs: ['Components', 'Custom Hooks', 'Interactive SPAs'],
     },
+
+    // Row 2 — C-Family Languages (3) + Styling & UI (2)
+    {
+      id: 'c',
+      name: 'C',
+      row: 2,
+      group: 'languages-web',
+      category: 'Languages & Web',
+      context: 'Foundational Roots',
+      color: '#283593',
+      shade: '#192266',
+      ink: 'light',
+      logoKey: 'c',
+      tagline:
+        'Where my programming journey began—building disciplined habits in structured logic, pointers, and memory fundamentals.',
+      specs: ['Structured Logic', 'Memory & Pointers', 'Algorithms'],
+    },
+    {
+      id: 'cpp',
+      name: 'C++',
+      row: 2,
+      group: 'languages-web',
+      category: 'Languages & Web',
+      context: 'Systems & OOP Roots',
+      color: '#00599C',
+      shade: '#003B6B',
+      ink: 'light',
+      logoKey: 'cpp',
+      tagline:
+        'Expanded my foundation into object-oriented architecture, data structures, and performance-aware problem solving.',
+      specs: ['OOP Architecture', 'Data Structures', 'Problem Solving'],
+    },
+    {
+      id: 'csharp',
+      name: 'C#',
+      row: 2,
+      group: 'languages-web',
+      category: 'Languages & Web',
+      context: 'Microsoft / Enterprise',
+      color: '#68217A',
+      shade: '#461354',
+      ink: 'light',
+      logoKey: 'csharp',
+      tagline:
+        'Strongly-typed object-oriented development for clean business logic and structured backend services.',
+      specs: ['Typed OOP', 'Backend Logic', '.NET Ecosystem'],
+    },
+    {
+      id: 'tailwind',
+      name: 'Tailwind CSS',
+      row: 2,
+      group: 'tools-styling',
+      category: 'Tools & Styling',
+      context: 'BITTrack & DIEL.DEV',
+      color: '#06B6D4',
+      shade: '#047E94',
+      ink: 'light',
+      logoKey: 'tailwind',
+      tagline:
+        'Utility-first styling for consistent spacing, crisp typography, and rapid responsive iteration.',
+      specs: ['Responsive UI', 'Design Systems', 'Rapid Styling'],
+    },
+    {
+      id: 'fluent-ui',
+      name: 'Fluent UI',
+      row: 2,
+      group: 'tools-styling',
+      category: 'Tools & Styling',
+      context: 'UI Component Library',
+      color: '#0F6CBD',
+      shade: '#0A4982',
+      ink: 'light',
+      logoKey: 'fluentui',
+      tagline:
+        'Microsoft UI design system used alongside Power Apps and web apps for clean, consistent enterprise controls.',
+      specs: ['UI Controls', 'Design System', 'Enterprise Polish'],
+    },
+
+    // Row 3 — Power Platform (3) + Build & Version Control (2)
     {
       id: 'power-apps',
       name: 'Power Apps',
-      row: 2,
+      row: 3,
       group: 'power-platform',
       category: 'Power Platform',
       context: 'MBGSP Internship',
@@ -206,7 +278,7 @@ export const profile = {
     {
       id: 'power-automate',
       name: 'Power Automate',
-      row: 2,
+      row: 3,
       group: 'power-platform',
       category: 'Power Platform',
       context: 'MBGSP Internship',
@@ -217,53 +289,6 @@ export const profile = {
       tagline:
         'Automated multi-step approval workflows, shared-mailbox notifications, and structured Excel report exports.',
       specs: ['Approval Flows', 'Email Alerts', 'Excel Exports'],
-    },
-
-    // Row 3 — Databases + SharePoint + Action Key
-    {
-      id: 'postgresql',
-      name: 'PostgreSQL',
-      row: 3,
-      group: 'databases',
-      category: 'Databases',
-      context: 'Used in BITTrack',
-      color: '#336791',
-      shade: '#204463',
-      ink: 'light',
-      logoKey: 'postgresql',
-      tagline:
-        'Relational database backbone for BITTrack—modeling normalized internship logs, constraints, and accurate hour queries.',
-      specs: ['Relational SQL', 'Schema Design', 'Data Integrity'],
-    },
-    {
-      id: 'supabase',
-      name: 'Supabase',
-      row: 3,
-      group: 'databases',
-      category: 'Databases',
-      context: 'Used in BITTrack',
-      color: '#249361',
-      shade: '#166340',
-      ink: 'light',
-      logoKey: 'supabase',
-      tagline:
-        'Full-stack Postgres backend for BITTrack—handling authentication, Row-Level Security, and instant typed APIs.',
-      specs: ['Postgres Auth', 'Row-Level Security', 'BITTrack Backend'],
-    },
-    {
-      id: 'sql-server',
-      name: 'SQL Server',
-      row: 3,
-      group: 'databases',
-      category: 'Databases',
-      context: 'Enterprise · SSMS',
-      color: '#C8322B',
-      shade: '#8C1F1A',
-      ink: 'light',
-      logoKey: 'sqlserver',
-      tagline:
-        'Enterprise relational database management and structured querying using SQL Server Management Studio (SSMS).',
-      specs: ['SSMS Queries', 'Relational Tables', 'Reporting Data'],
     },
     {
       id: 'sharepoint',
@@ -281,58 +306,9 @@ export const profile = {
       specs: ['List Schemas', 'Permissions', 'Delegation-Safe'],
     },
     {
-      id: 'projects-action',
-      name: 'View My Works',
-      row: 3,
-      group: 'action',
-      category: 'Quick Jump',
-      context: 'Action Key',
-      color: '#F3F4F6',
-      shade: '#B8BCC4',
-      ink: 'dark',
-      logoKey: 'play',
-      isAction: true,
-      targetSection: 'works',
-      tagline:
-        'Click to jump straight to My Works and inspect Request Management App and BITTrack in detail.',
-      specs: ['Request Management App', 'BITTrack'],
-    },
-
-    // Row 4 — Tools & Styling (Full unbroken row)
-    {
-      id: 'tailwind',
-      name: 'Tailwind CSS',
-      row: 4,
-      group: 'tools-styling',
-      category: 'Tools & Styling',
-      context: 'BITTrack & DIEL.DEV',
-      color: '#06B6D4',
-      shade: '#047E94',
-      ink: 'light',
-      logoKey: 'tailwind',
-      tagline:
-        'Utility-first styling for consistent spacing, crisp typography, and rapid responsive iteration.',
-      specs: ['Responsive UI', 'Design Systems', 'Rapid Styling'],
-    },
-    {
-      id: 'fluent-ui',
-      name: 'Fluent UI',
-      row: 4,
-      group: 'tools-styling',
-      category: 'Tools & Styling',
-      context: 'UI Component Library',
-      color: '#0F6CBD',
-      shade: '#0A4982',
-      ink: 'light',
-      logoKey: 'fluentui',
-      tagline:
-        'Microsoft UI design system used alongside Power Apps and web apps for clean, consistent enterprise controls.',
-      specs: ['UI Controls', 'Design System', 'Enterprise Polish'],
-    },
-    {
       id: 'vite',
       name: 'Vite',
-      row: 4,
+      row: 3,
       group: 'tools-styling',
       category: 'Tools & Styling',
       context: 'Modern Build Tool',
@@ -347,7 +323,7 @@ export const profile = {
     {
       id: 'git',
       name: 'Git',
-      row: 4,
+      row: 3,
       group: 'tools-styling',
       category: 'Tools & Styling',
       context: 'Version Control',
@@ -359,20 +335,123 @@ export const profile = {
         'Clean commit history, feature branching, and safe iteration across personal and team codebases.',
       specs: ['Branching', 'Clean Commits', 'Safe Iteration'],
     },
+
+    // Row 4 — Databases (3) + Shipping & Hosting (2)
+    {
+      id: 'postgresql',
+      name: 'PostgreSQL',
+      row: 4,
+      group: 'databases',
+      category: 'Databases',
+      context: 'Used in BITTrack',
+      color: '#336791',
+      shade: '#204463',
+      ink: 'light',
+      logoKey: 'postgresql',
+      tagline:
+        'Relational database backbone for BITTrack—modeling normalized internship logs, constraints, and accurate hour queries.',
+      specs: ['Relational SQL', 'Schema Design', 'Data Integrity'],
+    },
+    {
+      id: 'supabase',
+      name: 'Supabase',
+      row: 4,
+      group: 'databases',
+      category: 'Databases',
+      context: 'Used in BITTrack',
+      color: '#249361',
+      shade: '#166340',
+      ink: 'light',
+      logoKey: 'supabase',
+      tagline:
+        'Full-stack Postgres backend for BITTrack—handling authentication, Row-Level Security, and instant typed APIs.',
+      specs: ['Postgres Auth', 'Row-Level Security', 'BITTrack Backend'],
+    },
+    {
+      id: 'sql-server',
+      name: 'SQL Server',
+      row: 4,
+      group: 'databases',
+      category: 'Databases',
+      context: 'Enterprise · SSMS',
+      color: '#C8322B',
+      shade: '#8C1F1A',
+      ink: 'light',
+      logoKey: 'sqlserver',
+      tagline:
+        'Enterprise relational database management and structured querying using SQL Server Management Studio (SSMS).',
+      specs: ['SSMS Queries', 'Relational Tables', 'Reporting Data'],
+    },
     {
       id: 'github',
       name: 'GitHub',
       row: 4,
       group: 'tools-styling',
       category: 'Tools & Styling',
-      context: 'Collaboration & Deploy',
+      context: 'Collaboration & CI',
       color: '#24292F',
       shade: '#111418',
       ink: 'light',
       logoKey: 'github',
       tagline:
-        'Repository hosting, version tracking, and seamless deployment workflows to live web platforms.',
-      specs: ['Code Hosting', 'Pull Requests', 'Live Deploys'],
+        'Repository hosting, version tracking, and seamless Git-based deployment pipelines to live platforms.',
+      specs: ['Code Hosting', 'Pull Requests', 'Git Workflows'],
+    },
+    {
+      id: 'vercel',
+      name: 'Vercel',
+      row: 4,
+      group: 'tools-styling',
+      category: 'Tools & Styling',
+      context: 'Hosting & Deployment',
+      color: '#F4F5F7',
+      shade: '#B9BFC9',
+      accentColor: '#1F2024',
+      ink: 'dark',
+      logoKey: 'vercel',
+      tagline:
+        'Zero-config production hosting and automatic GitHub preview deployments powering DIEL.DEV and modern web apps.',
+      specs: ['Auto Deploys', 'Edge Hosting', 'GitHub CI/CD'],
+    },
+  ],
+
+  // Experience Timeline (chronological: starting point at top -> next chapters downward)
+  // When you graduate or start a new role, append the next milestone at the bottom of this array.
+  timeline: [
+    {
+      id: 'ctu-argao',
+      type: 'education',
+      typeLabel: 'Education',
+      active: true,
+      period: '2023 — Present',
+      organization: 'Cebu Technological University – Argao Campus',
+      shortOrg: 'CTU – AC',
+      role: 'BIT — Major in Computer Technology',
+      meta: '4th Year (Ongoing) · Argao, Cebu',
+      summary:
+        'Where my technical journey started — focused on computer hardware, electronics, and microcontroller programming using C, C++, Arduino, and ESP32.',
+      tags: ['C', 'C++', 'Arduino', 'ESP32', 'Hardware'],
+    },
+    {
+      id: 'mbgsp',
+      type: 'internship',
+      typeLabel: 'Internship',
+      active: true,
+      period: 'Jun 2026 — Present',
+      organization: 'Mercedes-Benz Group Services Phils., Inc.',
+      shortOrg: 'MBGSP',
+      role: 'Web Development Intern',
+      meta: 'Business Solutions – Web Dev Department · Cebu, PH',
+      summary:
+        'Transitioned from hardware foundations into enterprise web development — building internal workflow apps with Power Platform & SQL Server alongside modern web interfaces.',
+      tags: [
+        'Power Apps',
+        'Power Automate',
+        'SharePoint',
+        'SQL Server',
+        'React',
+        'C#',
+      ],
     },
   ],
 
@@ -396,14 +475,6 @@ export const profile = {
       role: 'Web Development Intern',
       details:
         'Power Apps, Power Automate, SharePoint, SQL Server (SSMS), HTML, CSS, JavaScript, C#, and React.',
-    },
-    {
-      id: 'independent',
-      period: '2026',
-      organization: 'Independent & Academic Projects',
-      role: 'Web Application Developer',
-      details:
-        'Building minimalist web tools including BITTrack for college interns.',
     },
   ],
 };

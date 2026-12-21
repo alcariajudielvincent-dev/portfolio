@@ -6,35 +6,8 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Light Mode (Default — "Obsidian & Silver") */
+/* Dark Mode (Default — "Obsidian Dark") */
 :root,
-[data-theme="light"] {
-  --bg-clean: #FAF9F7;
-  --bg-tint: #EEECE8;
-  --bg-tint-end: #E6E3DD;
-  --surface: #FFFFFF;
-  --surface-subtle: #E5E3DE;
-  --surface-glass: rgba(238, 236, 232, 0.86);
-  --border: #D6D3CC;
-  --text-primary: #18181A;
-  --text-secondary: #4B4B50;
-  --text-muted: #63636A;
-  --accent: #1F2024;
-  --accent-hover: #32343A;
-  --accent-text: #FFFFFF;
-  --accent-2: #3D7A5E;
-  --accent-soft: #E5E3DE;
-  --footer-bg: #18181A;
-  --footer-text: #D6D3CC;
-  --shadow-card: 0 2px 12px -4px rgba(24, 24, 26, 0.06);
-  --shadow-card-hover: 0 14px 30px -12px rgba(24, 24, 26, 0.14);
-  --backdrop: rgba(24, 24, 26, 0.42);
-  --studio-highlight: rgba(255, 255, 255, 0.72);
-
-  color-scheme: light;
-}
-
-/* Dark Mode (Toggle — "Obsidian Dark") */
 [data-theme="dark"] {
   --bg-clean: #161719;
   --bg-tint: #111214;
@@ -42,6 +15,10 @@
   --surface: #1E2024;
   --surface-subtle: #26292E;
   --surface-glass: rgba(17, 18, 20, 0.86);
+  --nav-glass: rgba(22, 24, 29, 0.74);
+  --nav-border: rgba(255, 255, 255, 0.11);
+  --nav-shadow: 0 6px 24px -6px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --nav-shadow-scrolled: 0 14px 36px -8px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --border: #32363D;
   --text-primary: #F3F3F5;
   --text-secondary: #C6C8CE;
@@ -50,6 +27,7 @@
   --accent-hover: #FFFFFF;
   --accent-text: #161719;
   --accent-2: #6BB592;
+  --signal-accent: #68A4DF;
   --accent-soft: #272A30;
   --footer-bg: #0C0D0F;
   --footer-text: #C6C8CE;
@@ -57,27 +35,82 @@
   --shadow-card-hover: 0 14px 32px -12px rgba(0, 0, 0, 0.48);
   --backdrop: rgba(8, 9, 11, 0.68);
   --studio-highlight: rgba(255, 255, 255, 0.035);
+  --kb-tray-bg: linear-gradient(155deg, #ffffff 0%, #f1f2f6 58%, #e4e7ee 100%);
+  --kb-tray-rim: inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(120, 128, 145, 0.42);
+  --kb-side-top: #dfe3eb;
+  --kb-side-bot: #a6adb9;
+  --kb-well-bg: #cfd5df;
+  --kb-well-shadow: inset 0 4px 10px rgba(24, 28, 38, 0.26);
+  --kb-socket-bg: rgba(24, 28, 38, 0.34);
+  --kb-shadow: radial-gradient(ellipse 76% 76% at 50% 50%, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.42) 56%, transparent 78%);
+  --kb-mob-bg: #eff1f5;
+  --kb-mob-border: rgba(255, 255, 255, 0.85);
+  --portrait-bg: radial-gradient(circle at 50% 32%, #334257 0%, #202834 56%, #141922 100%);
+  --portrait-rim: radial-gradient(circle at 50% 42%, rgba(104, 164, 223, 0.34) 0%, rgba(104, 164, 223, 0.08) 46%, transparent 72%);
+  --portrait-geo: rgba(148, 198, 245, 0.16);
 
   color-scheme: dark;
+}
+
+/* Light Mode (Toggle — "Obsidian & Silver Light", placed after :root so it cleanly overrides) */
+html[data-theme="light"] {
+  --bg-clean: #FAF9F7;
+  --bg-tint: #EEECE8;
+  --bg-tint-end: #E6E3DD;
+  --surface: #FFFFFF;
+  --surface-subtle: #E5E3DE;
+  --surface-glass: rgba(238, 236, 232, 0.86);
+  --nav-glass: rgba(255, 255, 255, 0.78);
+  --nav-border: rgba(24, 24, 26, 0.09);
+  --nav-shadow: 0 4px 20px -6px rgba(24, 24, 26, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --nav-shadow-scrolled: 0 12px 32px -8px rgba(24, 24, 26, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --border: #D6D3CC;
+  --text-primary: #18181A;
+  --text-secondary: #4B4B50;
+  --text-muted: #63636A;
+  --accent: #1F2024;
+  --accent-hover: #32343A;
+  --accent-text: #FFFFFF;
+  --accent-2: #3D7A5E;
+  --signal-accent: #25588A;
+  --accent-soft: #E5E3DE;
+  --footer-bg: #18181A;
+  --footer-text: #D6D3CC;
+  --shadow-card: 0 2px 12px -4px rgba(24, 24, 26, 0.06);
+  --shadow-card-hover: 0 14px 30px -12px rgba(24, 24, 26, 0.14);
+  --backdrop: rgba(24, 24, 26, 0.42);
+  --studio-highlight: rgba(255, 255, 255, 0.72);
+  --kb-tray-bg: linear-gradient(155deg, #252932 0%, #17191e 55%, #111318 100%);
+  --kb-tray-rim: inset 0 1.5px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  --kb-side-top: #1c1f26;
+  --kb-side-bot: #090b0f;
+  --kb-well-bg: #0b0c10;
+  --kb-well-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.85);
+  --kb-socket-bg: rgba(0, 0, 0, 0.78);
+  --kb-shadow: radial-gradient(ellipse 76% 76% at 50% 50%, rgba(10, 12, 16, 0.58) 0%, rgba(10, 12, 16, 0.28) 54%, transparent 78%);
+  --kb-mob-bg: #16181c;
+  --kb-mob-border: rgba(255, 255, 255, 0.1);
+  --portrait-bg: radial-gradient(circle at 50% 34%, #eef3f8 0%, #d8e1ec 54%, #b9c7d8 100%);
+  --portrait-rim: radial-gradient(circle at 50% 42%, rgba(37, 88, 138, 0.24) 0%, rgba(37, 88, 138, 0.06) 46%, transparent 72%);
+  --portrait-geo: rgba(37, 88, 138, 0.14);
+
+  color-scheme: light;
 }
 
 @layer base {
   html {
     background-color: var(--bg-tint);
     color: var(--text-primary);
-    scroll-behavior: smooth;
-    scroll-padding-top: 64px;
-    transition: background-color 0.22s ease, color 0.22s ease;
+    scroll-behavior: auto;
+    scroll-padding-top: 0px;
   }
 
-  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-snap-type: y proximity;
-    }
-
-    main > section {
-      scroll-snap-align: start;
-    }
+  /* Freeze CSS transitions for the single snapshot frame of View Transitions so colors never capture mid-fade */
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition: none !important;
   }
 
   body {
@@ -114,6 +147,11 @@
     background-color: var(--accent-soft);
     color: var(--text-primary);
   }
+
+  /* Isolate section layout & style recalcs for locked 60fps scrolling */
+  main > section {
+    contain: layout style;
+  }
 }
 
 /* Clean satin studio surface (replaces graph-paper grid) */
@@ -122,6 +160,32 @@
   background-image:
     radial-gradient(ellipse 85% 65% at 72% 28%, var(--studio-highlight) 0%, transparent 65%),
     linear-gradient(180deg, var(--bg-tint) 0%, var(--bg-tint-end) 100%);
+}
+
+/* =========================================================
+   60fps+ GPU View Transitions Theme Reveal (Sunrise / Eclipse)
+   ========================================================= */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  display: block;
+}
+
+html[data-theme-transition="to-light"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition="to-light"]::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html[data-theme-transition="to-dark"]::view-transition-old(root) {
+  z-index: 9999;
+}
+
+html[data-theme-transition="to-dark"]::view-transition-new(root) {
+  z-index: 1;
 }
 
 /* =========================================================
@@ -142,11 +206,9 @@
   position: relative;
   transform-style: preserve-3d;
   border-radius: 26px;
-  background: linear-gradient(155deg, #252932 0%, #17191e 55%, #111318 100%);
+  background: var(--kb-tray-bg);
   padding: 16px;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  box-shadow: var(--kb-tray-rim);
 }
 
 .iso-tray-slice {
@@ -154,6 +216,11 @@
   inset: 0;
   border-radius: 26px;
   pointer-events: none;
+  background: linear-gradient(
+    215deg,
+    color-mix(in srgb, var(--kb-side-top) var(--slice-pct, 50%), var(--kb-side-bot)) 0%,
+    color-mix(in srgb, var(--kb-side-bot) 76%, var(--kb-side-top)) 100%
+  );
 }
 
 .iso-tray-shadow {
@@ -161,12 +228,7 @@
   inset: -10px;
   border-radius: 36px;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse 76% 76% at 50% 50%,
-    rgba(10, 12, 16, 0.58) 0%,
-    rgba(10, 12, 16, 0.28) 54%,
-    transparent 78%
-  );
+  background: var(--kb-shadow);
   filter: blur(18px);
 }
 
@@ -174,9 +236,9 @@
   position: relative;
   transform-style: preserve-3d;
   border-radius: 17px;
-  background: #0b0c10;
+  background: var(--kb-well-bg);
   padding: 11px;
-  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.85);
+  box-shadow: var(--kb-well-shadow);
 }
 
 /* CRITICAL: preserve-3d directly on the CSS Grid so Z-depth never flattens */
@@ -193,8 +255,8 @@
   height: 62px;
   transform-style: preserve-3d;
   transform: translateZ(0px);
-  transition: transform 65ms cubic-bezier(0.2, 0.9, 0.3, 1);
-  cursor: pointer;
+  transition: transform 75ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  pointer-events: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   background: transparent;
@@ -212,18 +274,45 @@
 }
 
 .iso-key:hover:not([data-pressed="true"]) {
-  transform: translateZ(4px);
+  transform: translateZ(2px);
 }
 
 .iso-key[data-pressed="true"] {
   transform: translateZ(-14px);
 }
 
+/* Zero-re-render GPU diagonal mechanical wave ripple when #skills enters view */
+@keyframes isoKeyWave {
+  0%, 100% {
+    transform: translateZ(0px);
+  }
+  45% {
+    transform: translateZ(-11px);
+  }
+}
+
+.iso-key[data-wave="true"]:not([data-pressed="true"]):not(:hover):not([data-dimmed="true"]) {
+  animation: isoKeyWave 340ms cubic-bezier(0.22, 1, 0.36, 1) var(--wave-delay, 0ms) 1;
+}
+
+@keyframes mobKeyWave {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  45% {
+    transform: translateY(5px);
+  }
+}
+
+.mob-key[data-wave="true"]:not([data-pressed="true"]) {
+  animation: mobKeyWave 320ms cubic-bezier(0.22, 1, 0.36, 1) var(--wave-delay, 0ms) 1;
+}
+
 .iso-key-socket {
   position: absolute;
   inset: 1px;
   border-radius: 15px;
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--kb-socket-bg);
   transform: translateZ(0px);
   pointer-events: none;
 }
@@ -246,6 +335,8 @@
   inset: 4px;
   border-radius: 12px;
   transform: translateZ(30px);
+  pointer-events: auto;
+  cursor: pointer;
   background-color: var(--cap-color);
   background-image:
     radial-gradient(
@@ -261,7 +352,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: box-shadow 150ms ease;
+  transition: box-shadow 120ms ease, filter 120ms ease;
+}
+
+/* Slightly expand hit zone on the Z=30px plane without overlapping neighbors */
+.iso-key-top::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 14px;
+}
+
+.iso-key:hover:not([data-selected="true"]) .iso-key-top {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.48),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.2),
+    0 0 0 1.5px rgba(255, 255, 255, 0.52);
 }
 
 .iso-key[data-selected="true"] .iso-key-top {
@@ -269,6 +376,22 @@
     inset 0 2px 4px rgba(255, 255, 255, 0.5),
     inset 0 -3px 6px rgba(0, 0, 0, 0.2),
     0 0 0 2.5px rgba(255, 255, 255, 0.92);
+}
+
+/* Synchronous micro-fade for the Detail Card (zero AnimatePresence desync) */
+@keyframes skillCardSwap {
+  from {
+    opacity: 0.45;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.skill-card-swap {
+  animation: skillCardSwap 130ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .iso-key:focus-visible .iso-key-top {
@@ -315,10 +438,11 @@
   .iso-key,
   .mob-key {
     transition-duration: 1ms;
+    animation: none !important;
   }
 }
 
-/* Pure-CSS GPU-accelerated infinite marquee */
+/* Pure-CSS GPU-accelerated infinite logo marquee */
 @keyframes marquee-scroll {
   0% {
     transform: translate3d(0, 0, 0);
@@ -328,16 +452,56 @@
   }
 }
 
+.marquee-viewport {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+}
+
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 36s linear infinite;
+  animation: marquee-scroll 46s linear infinite;
   will-change: transform;
 }
 
 .marquee-wrapper:hover .animate-marquee,
 .marquee-wrapper:focus-within .animate-marquee {
   animation-play-state: paused;
+}
+
+/* Premium spotlight hover: hovered logo pill lifts & glows while neighbors gently recede */
+.marquee-pill {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease,
+    opacity 220ms ease,
+    color 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marquee-wrapper:has(.marquee-pill:hover) .marquee-pill:not(:hover) {
+    opacity: 0.45;
+  }
+
+  .marquee-pill:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--pill-accent, var(--signal-accent)) 55%, var(--border));
+    box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--pill-accent, var(--signal-accent)) 65%, transparent);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -347,6 +511,25 @@
   .animate-marquee {
     animation: none;
   }
+}
+
+/* Sleek ultra-thin visible horizontal scrollbar for Ask DIEL prompt rail */
+.chip-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.chip-scrollbar::-webkit-scrollbar {
+  height: 4px;
+}
+.chip-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chip-scrollbar::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+  border-radius: 9999px;
+}
+.chip-scrollbar:hover::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--signal-accent) 70%, transparent);
 }
 
 /* Clean minimal scrollbar */

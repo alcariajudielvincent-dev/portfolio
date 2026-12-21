@@ -116,7 +116,12 @@ export default function CaseStudyDrawer({ project, onClose }) {
               <ProjectPreview
                 type={project.previewType}
                 image={project.image}
+                desktopImage={project.desktopImage}
+                mobileImage={project.mobileImage}
+                screenshots={project.screenshots}
+                previewUrlLabel={project.previewUrlLabel}
                 title={project.title}
+                expanded
               />
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
@@ -162,18 +167,31 @@ export default function CaseStudyDrawer({ project, onClose }) {
                   <h4 className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text-muted)]">
                     Key Highlights
                   </h4>
-                  <ul className="mt-3 space-y-2">
-                    {project.highlights.map((item, idx) => (
-                      <li
-                        key={item}
-                        className="flex items-start gap-2.5 text-sm leading-[1.65] text-[var(--text-secondary)]"
-                      >
-                        <span className="mt-0.5 shrink-0 font-mono text-[11px] font-medium text-[var(--accent)]">
-                          0{idx + 1}
-                        </span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
+                  <ul className="mt-3 space-y-2.5">
+                    {project.highlights.map((item, idx) => {
+                      const colonIdx = item.indexOf(':');
+                      const hasLead = colonIdx > 0 && colonIdx <= 28;
+                      const lead = hasLead ? item.slice(0, colonIdx + 1) : '';
+                      const rest = hasLead ? item.slice(colonIdx + 1) : item;
+                      return (
+                        <li
+                          key={item}
+                          className="flex items-start gap-2.5 text-sm leading-[1.65] text-[var(--text-secondary)]"
+                        >
+                          <span className="mt-0.5 shrink-0 font-mono text-[11px] font-medium text-[var(--accent)]">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span>
+                            {hasLead && (
+                              <strong className="font-semibold text-[var(--text-primary)]">
+                                {lead}
+                              </strong>
+                            )}
+                            {rest}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}

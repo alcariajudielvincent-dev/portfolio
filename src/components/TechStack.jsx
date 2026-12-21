@@ -1,29 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  motion,
+  useInView,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import { ArrowUpRight, Layers, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { profile } from '../data/profile';
 import { KeycapLogo } from './TechLogos';
 import { playKeyDown, playKeyUp } from '../utils/keySound';
+import { smoothScrollToId } from '../utils/smoothScroll';
 
 const ease = [0.22, 1, 0.36, 1];
+const LUX_EASE = [0.16, 1, 0.3, 1];
 
-// 14 tapered rounded slices (Z = 2px -> 28px) creating a chunky 30px-tall sculpted 3D keycap
-const KEY_SLICES = Array.from({ length: 14 }, (_, i) => {
-  const t = i / 13;
-  const z = (i + 1) * 2;
+// 7 tapered rounded slices (Z = 4px -> 28px) — crisp 30px 3D keycap with 50% fewer GPU layers
+const KEY_SLICES = Array.from({ length: 7 }, (_, i) => {
+  const t = i / 6;
+  const z = (i + 1) * 4;
   const inset = Number((t * 4).toFixed(2));
   const radius = Number((14 - t * 2.5).toFixed(2));
   return { z, inset, radius };
 });
 
-// 12 extruded slices (Z = -2px -> -24px) for a thick 24px matte anodized aluminum tray
-const TRAY_SLICES = Array.from({ length: 12 }, (_, i) => {
-  const z = -(i + 1) * 2;
-  const shade = Math.max(8, 23 - i);
-  return {
-    z,
-    color: `rgb(${shade}, ${shade + 2}, ${shade + 5})`,
-  };
+// 6 extruded slices (Z = -4px -> -24px) for a thick 24px CNC aluminum / e-white tray with half the GPU layers
+const TRAY_SLICES = Array.from({ length: 6 }, (_, i) => {
+  const z = -(i + 1) * 4;
+  const pct = Math.round(((5 - i) / 5) * 100);
+  return { z, pct: `${pct}%` };
 });
 
 export default function TechStack() {
@@ -35,18 +43,68 @@ export default function TechStack() {
   const [soundEnabled, setSoundEnabled] = useState(false); // Muted by default
   const [isFinePointer, setIsFinePointer] = useState(true);
   const [boardScale, setBoardScale] = useState(0.95);
-  const [parallax, setParallax] = useState({ rx: 0, rz: 0 });
 
   const pressedRef = useRef(new Set());
   const pressTimestampsRef = useRef({});
   const releaseTimersRef = useRef({});
+  const sectionRef = useRef(null);
   const stageRef = useRef(null);
+
+  // Bidirectional scroll tracking (works identically scrolling DOWN from top or UP from bottom)
+  const sectionInView = useInView(sectionRef, { once: false, amount: 0.22 });
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothScroll = useSpring(scrollYProgress, {
+    stiffness: 130,
+    damping: 28,
+    restDelta: 0.01,
+  });
+
+  // Cursor micro-parallax (MotionValues so cursor + scroll combine at 60fps without React re-renders)
+  const hoverRx = useMotionValue(0);
+  const hoverRz = useMotionValue(0);
+  const smoothHoverRx = useSpring(hoverRx, { stiffness: 180, damping: 24 });
+  const smoothHoverRz = useSpring(hoverRz, { stiffness: 180, damping: 24 });
+
+  // Plateau [0.30..0.70]: board locks 100% still while hovering/clicking, glides cinematically entering/exiting
+  const scrollBoardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [62, -14, -14, -68]);
+  const scrollBoardScale = useTransform(
+    smoothScroll,
+    [0, 0.3, 0.7, 1],
+    [boardScale * 0.86, boardScale, boardScale, boardScale * 0.88]
+  );
+  const scrollBoardRx = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [64, 53, 53, 44]);
+  const scrollBoardRz = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [-40, -30, -30, -21]);
+
+  const combinedRx = useTransform([scrollBoardRx, smoothHoverRx], ([s, h]) => s + h);
+  const combinedRz = useTransform([scrollBoardRz, smoothHoverRz], ([s, h]) => s + h);
+
+  const dynamicBoardTransform = useMotionTemplate`translate3d(0px, ${scrollBoardY}px, 0px) scale(${scrollBoardScale}) rotateX(${combinedRx}deg) rotateZ(${combinedRz}deg)`;
+  const staticBoardTransform = `translate3d(0px, -14px, 0px) scale(${boardScale}) rotateX(53deg) rotateZ(-30deg)`;
+
+  // Inspector Card glides symmetrically from the left flank into dead-center plateau
+  const cardX = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [-32, 0, 0, -24]);
+  const cardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [34, 0, 0, -34]);
+  const cardOpacity = useTransform(smoothScroll, [0, 0.22, 0.78, 1], [0.15, 1, 1, 0.15]);
+
+  // Mobile keypad smooth scroll rise/settle
+  const mobY = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [36, 0, 0, -28]);
+  const mobScale = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [0.94, 1, 1, 0.95]);
 
   const skills = profile.keyboardSkills;
   const categories = profile.skillCategories;
 
   // Hover shows immediately; click pins selection cleanly
   const displayedSkill = hoveredSkill || selectedSkill;
+  const displayedAccent = displayedSkill
+    ? displayedSkill.accentColor || displayedSkill.color
+    : null;
+  const totalTechCount = useMemo(
+    () => skills.filter((s) => !s.isAction).length,
+    [skills]
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -178,38 +236,65 @@ export default function TechStack() {
     const rect = stageRef.current.getBoundingClientRect();
     const nx = (event.clientX - rect.left) / rect.width - 0.5;
     const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    setParallax({
-      rx: -ny * 7,
-      rz: nx * 7,
-    });
+    hoverRx.set(-ny * 3.5);
+    hoverRz.set(nx * 3.5);
   };
 
   const handleStageLeave = () => {
-    setParallax({ rx: 0, rz: 0 });
+    hoverRx.set(0);
+    hoverRz.set(0);
     setHoveredSkill(null);
   };
-
-  // Optically balance the tilted 3D keyboard's top/bottom peaks with the Detail Card
-  const boardTransform = `translate3d(0px, -14px, 0px) scale(${boardScale}) rotateX(${
-    53 + parallax.rx
-  }deg) rotateZ(${-30 + parallax.rz}deg)`;
 
   return (
     <section
       id="skills"
-      className="scroll-mt-16 overflow-x-clip bg-[var(--bg-clean)] py-14 sm:py-16 lg:flex lg:min-h-[calc(100svh-4rem)] lg:flex-col lg:justify-center lg:py-16"
+      ref={sectionRef}
+      className="bg-studio-tint scroll-mt-20 overflow-x-clip border-y border-[var(--border)] py-14 sm:py-16 lg:flex lg:min-h-[calc(100svh-4rem)] lg:flex-col lg:justify-center lg:py-16"
     >
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-        {/* Centered Header + Hint + Sound Toggle + Category Tabs */}
+        {/* Centered Header + Eyebrow + Hint + Sound Toggle + Category Tabs (replays scrolling up & down) */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.48, ease }}
+          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 18 }}
+          animate={
+            sectionInView
+              ? { opacity: 1, y: 0 }
+              : prefersReduced
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0.25, y: 14 }
+          }
+          transition={{ duration: 0.62, ease: LUX_EASE }}
           className="text-center"
         >
+          <div className="mb-2 inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
+              aria-hidden="true"
+            />
+            <span>Interactive Deck</span>
+          </div>
+
           <h2 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
-            Technologies &amp; Skills
+            <span className="block overflow-hidden pb-0.5">
+              <motion.span
+                className="block"
+                initial={
+                  prefersReduced
+                    ? { y: 0, opacity: 1 }
+                    : { y: '105%', opacity: 0.001 }
+                }
+                animate={
+                  sectionInView
+                    ? { y: '0%', opacity: 1 }
+                    : prefersReduced
+                      ? { y: 0, opacity: 1 }
+                      : { y: '28%', opacity: 0.35 }
+                }
+                transition={{ duration: 0.72, ease: LUX_EASE }}
+              >
+                Skills &amp; Tech Stack
+              </motion.span>
+            </span>
           </h2>
 
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
@@ -287,18 +372,25 @@ export default function TechStack() {
           onMouseLeave={handleStageLeave}
           className="mt-8 grid items-center gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-10"
         >
-          {/* Ultra-Premium Hardware-Grade Skill Detail Card (proportioned to the 3D Keyboard) */}
-          <div className="mx-auto w-full max-w-lg lg:col-span-5 lg:mx-0 lg:max-w-none">
+          {/* Ultra-Premium Fixed-Size Hardware Spec Inspector Card (scroll-linked glide, crisp text) */}
+          <motion.div
+            style={
+              prefersReduced
+                ? undefined
+                : { x: cardX, y: cardY, opacity: cardOpacity }
+            }
+            className="mx-auto w-full max-w-lg lg:col-span-5 lg:mx-0 lg:max-w-none"
+          >
             <div
               style={{ boxShadow: 'var(--shadow-card-hover)' }}
-              className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-colors duration-300"
+              className="relative h-[348px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-colors duration-300"
             >
               {/* Dynamic 2.5px Brand-Colored Top Accent Line */}
               <div
                 aria-hidden="true"
                 style={{
-                  background: displayedSkill
-                    ? `linear-gradient(90deg, transparent 0%, ${displayedSkill.color} 50%, transparent 100%)`
+                  background: displayedAccent
+                    ? `linear-gradient(90deg, transparent 0%, ${displayedAccent} 50%, transparent 100%)`
                     : 'linear-gradient(90deg, transparent 0%, var(--border) 50%, transparent 100%)',
                 }}
                 className="h-[2.5px] w-full transition-all duration-300"
@@ -308,113 +400,174 @@ export default function TechStack() {
               <div
                 aria-hidden="true"
                 style={{
-                  background: displayedSkill
-                    ? `radial-gradient(280px circle at 14% 18%, ${displayedSkill.color}18, transparent 70%)`
-                    : 'none',
+                  background: displayedAccent
+                    ? `radial-gradient(270px circle at 12% 16%, ${displayedAccent}1a, transparent 68%)`
+                    : 'radial-gradient(270px circle at 12% 16%, rgba(120,120,130,0.06), transparent 68%)',
                 }}
                 className="pointer-events-none absolute inset-0 transition-all duration-300"
               />
 
-              <div className="relative z-10 flex min-h-[270px] flex-col justify-between p-6 sm:min-h-[305px] sm:p-7">
-                <AnimatePresence mode="wait">
+              <div className="relative z-10 flex h-[calc(100%-2.5px)] flex-col p-6">
+                <div className="relative flex-1">
                   {displayedSkill ? (
-                    <motion.div
+                    <div
                       key={displayedSkill.id}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -5 }}
-                      transition={{ duration: 0.16, ease }}
+                      className={`flex h-full flex-col ${
+                        prefersReduced ? '' : 'skill-card-swap'
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3.5">
+                      {/* Locked 52px Header Row: Sculpted Plinth + Title + Precision Index */}
+                      <div className="flex h-[52px] shrink-0 items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3.5">
                           <div
                             style={{
                               backgroundColor: displayedSkill.color,
-                              boxShadow: `0 10px 22px -8px ${displayedSkill.color}99, inset 0 1.5px 1px rgba(255,255,255,0.35)`,
+                              boxShadow: `0 10px 22px -8px ${displayedAccent}80, inset 0 1.5px 1px rgba(255,255,255,0.38)`,
                             }}
-                            className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl"
+                            className={`relative flex h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-2xl ${
+                              displayedSkill.ink === 'dark'
+                                ? 'border border-black/10'
+                                : ''
+                            }`}
                           >
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-black/10"
+                            />
                             <KeycapLogo
                               logoKey={displayedSkill.logoKey}
                               ink={displayedSkill.ink}
-                              className="h-7 w-7"
+                              className="relative z-10 h-7 w-7"
                             />
                           </div>
 
                           <div className="min-w-0">
-                            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--text-muted)]">
+                            <p className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--text-muted)]">
                               {displayedSkill.category}
                             </p>
-                            <h3 className="mt-0.5 truncate font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                            <h3 className="mt-0.5 truncate font-display text-[22px] font-extrabold leading-tight tracking-[-0.025em] text-[var(--text-primary)] sm:text-2xl">
                               {displayedSkill.name}
                             </h3>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Provenance Context Pill */}
-                      <div className="mt-3.5">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
-                          <span
-                            style={{ backgroundColor: displayedSkill.color }}
-                            className="h-1.5 w-1.5 rounded-full"
-                          />
-                          <span>{displayedSkill.context}</span>
+                        <span className="shrink-0 self-start rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-1 font-mono text-[10px] font-semibold tabular-nums text-[var(--text-muted)]">
+                          {String((indexById[displayedSkill.id] ?? 0) + 1).padStart(2, '0')} / {totalTechCount}
                         </span>
                       </div>
 
-                      <p className="mt-3 text-sm leading-[1.68] text-[var(--text-secondary)]">
+                      {/* Locked 3-Line Editorial Description */}
+                      <p className="mt-4 line-clamp-3 h-[68px] shrink-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-sm">
                         {displayedSkill.tagline}
                       </p>
 
-                      {/* Spec Chips */}
-                      {displayedSkill.specs?.length > 0 && (
-                        <div className="mt-4 flex flex-wrap gap-1.5">
-                          {displayedSkill.specs.map((spec) => (
+                      {/* Fixed-Height Recessed Spec Tray (zero clipping for 1 or 2 rows of chips) */}
+                      <div className="mt-3.5 flex h-[100px] shrink-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 px-3.5 py-2.5">
+                        <div className="flex h-4 shrink-0 items-center gap-1.5">
+                          <span
+                            style={{ backgroundColor: displayedAccent }}
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          />
+                          <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                            Focus · {displayedSkill.context}
+                          </span>
+                        </div>
+
+                        {displayedSkill.specs?.length > 0 && (
+                          <div className="mt-2 flex flex-wrap content-start gap-1.5">
+                            {displayedSkill.specs.map((spec) => (
+                              <span
+                                key={spec}
+                                className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-[3.5px] font-mono text-[10.5px] font-medium leading-tight text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                              >
+                                {spec}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      key="idle"
+                      className={`flex h-full flex-col ${
+                        prefersReduced ? '' : 'skill-card-swap'
+                      }`}
+                    >
+                      {/* Identical 52px Header Skeleton in Idle State */}
+                      <div className="flex h-[52px] shrink-0 items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-primary)]">
+                            <Layers className="h-5 w-5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--text-muted)]">
+                              Interactive Stack
+                            </p>
+                            <h3 className="mt-0.5 truncate font-display text-[20px] font-extrabold leading-tight tracking-[-0.02em] text-[var(--text-primary)] sm:text-[22px]">
+                              {isFinePointer ? 'Pick a keycap' : 'Tap a keycap'}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <span className="shrink-0 self-start rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-1 font-mono text-[10px] font-semibold tabular-nums text-[var(--text-muted)]">
+                          00 / {totalTechCount}
+                        </span>
+                      </div>
+
+                      {/* Matching 68px Description Slot */}
+                      <p className="mt-4 h-[68px] shrink-0 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-sm">
+                        {isFinePointer
+                          ? 'Glide across the 3D mechanical board to preview each technology, or click any keycap to pin its specification card.'
+                          : 'Tap any 3D keycap below to inspect how I use each technology across web apps and internal Power Platform tools.'}
+                      </p>
+
+                      {/* Matching 100px Recessed Tray Previewing All 4 Categories */}
+                      <div className="mt-3.5 flex h-[100px] shrink-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/70 px-3.5 py-2.5">
+                        <div className="flex h-4 shrink-0 items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-2)]" />
+                          <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                            Organized Across {groupedSkills.length} Groups
+                          </span>
+                        </div>
+                        <div className="mt-2 flex flex-wrap content-start gap-1.5">
+                          {groupedSkills.map((group) => (
                             <span
-                              key={spec}
-                              className="rounded-lg border border-[var(--border)] bg-[var(--bg-clean)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)]"
+                              key={group.id}
+                              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-[3.5px] font-mono text-[10.5px] font-medium leading-tight text-[var(--text-secondary)]"
                             >
-                              {spec}
+                              {group.label}
                             </span>
                           ))}
                         </div>
-                      )}
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="idle"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -5 }}
-                      transition={{ duration: 0.16, ease }}
-                      className="my-auto py-3"
-                    >
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-primary)]">
-                        <Layers className="h-5 w-5" />
-                      </span>
-                      <h3 className="mt-4 font-display text-xl font-bold text-[var(--text-primary)]">
-                        {isFinePointer
-                          ? 'Hover or click any 3D keycap'
-                          : 'Tap any 3D keycap below'}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                        Organized into <strong>Languages &amp; Web</strong>,{' '}
-                        <strong>Power Platform</strong>, <strong>Databases</strong>, and{' '}
-                        <strong>Tools &amp; Styling</strong>. Click a key to pin its details.
-                      </p>
-                    </motion.div>
+                      </div>
+                    </div>
                   )}
-                </AnimatePresence>
+                </div>
 
-                {/* Premium Micro-Status Footer */}
-                <div className="mt-5 flex items-center justify-between border-t border-[var(--border)] pt-3.5 font-mono text-[11px] text-[var(--text-muted)]">
+                {/* Precision Status Footer (always locked to card bottom) */}
+                <div className="mt-auto flex h-[34px] shrink-0 items-center justify-between border-t border-[var(--border)] pt-3 font-mono text-[11px] text-[var(--text-muted)]">
                   <span className="inline-flex min-w-0 items-center gap-2 truncate">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-2)]" />
+                    <span
+                      style={
+                        displayedSkill && selectedSkill?.id !== displayedSkill.id
+                          ? { backgroundColor: displayedAccent }
+                          : undefined
+                      }
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        !displayedSkill || selectedSkill?.id === displayedSkill.id
+                          ? 'bg-[var(--accent-2)]'
+                          : ''
+                      }`}
+                    />
                     <span className="truncate">
                       {displayedSkill
-                        ? `${displayedSkill.category.toUpperCase()} · ${displayedSkill.context.toUpperCase()}`
-                        : '19 TECHNOLOGIES · 4 CATEGORIES'}
+                        ? selectedSkill?.id === displayedSkill.id
+                          ? 'PINNED SELECTION'
+                          : isFinePointer
+                            ? 'LIVE PREVIEW · CLICK TO PIN'
+                            : 'ACTIVE SELECTION'
+                        : `${totalTechCount} TECHNOLOGIES · ${groupedSkills.length} CATEGORIES`}
                     </span>
                   </span>
 
@@ -435,31 +588,28 @@ export default function TechStack() {
                       href="#works"
                       onClick={(e) => {
                         e.preventDefault();
-                        document
-                          .getElementById('works')
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        smoothScrollToId('works', 76);
                       }}
                       className="ml-2 inline-flex shrink-0 items-center gap-1 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                     >
-                      <span>Works</span>
+                      <span>Projects</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
                   )}
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Desktop & Tablet True Isometric 3D Keyboard (>= 640px) */}
+          {/* Desktop & Tablet True Isometric 3D Keyboard (>= 640px) — Scroll-driven 3D pitch, yaw & scale */}
           <div className="hidden sm:flex sm:items-center sm:justify-center lg:col-span-7">
             <div className="iso-stage flex min-h-[320px] w-full items-center justify-center py-2 lg:min-h-[340px]">
-              <div
+              <motion.div
                 className="iso-board"
                 style={{
-                  transform: boardTransform,
-                  transition: prefersReduced
-                    ? 'none'
-                    : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  transform: prefersReduced
+                    ? staticBoardTransform
+                    : dynamicBoardTransform,
                 }}
               >
                 {/* Soft Contact Shadow Beneath the Matte Tray */}
@@ -469,7 +619,7 @@ export default function TechStack() {
                   style={{ transform: 'translateZ(-28px)' }}
                 />
 
-                {/* 24px Extruded Rounded Matte Anodized-Aluminum Tray */}
+                {/* 24px Extruded Rounded CNC Aluminum (Light) / E-White (Dark) Tray */}
                 {TRAY_SLICES.map((slice) => (
                   <div
                     key={slice.z}
@@ -477,28 +627,35 @@ export default function TechStack() {
                     className="iso-tray-slice"
                     style={{
                       transform: `translateZ(${slice.z}px)`,
-                      backgroundColor: slice.color,
+                      '--slice-pct': slice.pct,
                     }}
                   />
                 ))}
 
                 {/* Top Beveled Tray Face */}
-                <div className="iso-tray">
+                <div
+                  className="iso-tray"
+                  onMouseLeave={() => {
+                    if (isFinePointer) setHoveredSkill(null);
+                  }}
+                >
                   <div className="iso-well">
                     <div className="iso-grid">
-                      {skills.map((skill) => {
+                      {skills.map((skill, idx) => {
                         const isPressed = pressedIds.has(skill.id);
                         const isSelected = displayedSkill?.id === skill.id;
                         const isDimmed =
                           activeCategory !== 'all' &&
                           skill.group !== activeCategory &&
                           !isSelected;
+                        const waveDelay = `${(Math.floor(idx / 5) + (idx % 5)) * 34}ms`;
 
                         return (
                           <button
                             key={skill.id}
                             type="button"
                             data-pressed={isPressed ? 'true' : 'false'}
+                            data-wave={sectionInView && !prefersReduced ? 'true' : 'false'}
                             data-selected={isSelected ? 'true' : 'false'}
                             data-dimmed={isDimmed ? 'true' : 'false'}
                             aria-pressed={selectedSkill?.id === skill.id}
@@ -506,19 +663,19 @@ export default function TechStack() {
                             style={{
                               '--cap-color': skill.color,
                               '--cap-shade': skill.shade,
+                              '--wave-delay': waveDelay,
                             }}
                             onMouseEnter={() => {
                               if (isFinePointer) setHoveredSkill(skill);
                             }}
                             onMouseLeave={() => {
-                              if (isFinePointer) {
-                                setHoveredSkill((prev) =>
-                                  prev?.id === skill.id ? null : prev
-                                );
-                              }
                               releaseKey(skill);
                             }}
-                            onFocus={() => setHoveredSkill(skill)}
+                            onFocus={(e) => {
+                              if (e.currentTarget.matches(':focus-visible')) {
+                                setHoveredSkill(skill);
+                              }
+                            }}
                             onBlur={() =>
                               setHoveredSkill((prev) =>
                                 prev?.id === skill.id ? null : prev
@@ -568,33 +725,45 @@ export default function TechStack() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
 
-          {/* Mobile Centered Tactile 3D 5×4 Keypad (< 640px) — Directly below Detail Card */}
-          <div className="mx-auto w-full max-w-sm sm:hidden">
-            <div className="rounded-2xl border border-white/10 bg-[#16181C] p-3 pb-4 shadow-[0_16px_34px_-10px_rgba(0,0,0,0.48)]">
+          {/* Mobile Centered Tactile 3D 5×4 Keypad (< 640px) — Scroll-linked rise & diagonal wave */}
+          <motion.div
+            style={prefersReduced ? undefined : { y: mobY, scale: mobScale }}
+            className="mx-auto w-full max-w-sm sm:hidden"
+          >
+            <div
+              style={{
+                backgroundColor: 'var(--kb-mob-bg)',
+                borderColor: 'var(--kb-mob-border)',
+              }}
+              className="rounded-2xl border p-3 pb-4 shadow-[0_16px_34px_-10px_rgba(0,0,0,0.48)] transition-colors duration-200"
+            >
               <div className="grid grid-cols-5 gap-2">
-                {skills.map((skill) => {
+                {skills.map((skill, idx) => {
                   const isPressed = pressedIds.has(skill.id);
                   const isSelected = displayedSkill?.id === skill.id;
                   const isDimmed =
                     activeCategory !== 'all' &&
                     skill.group !== activeCategory &&
                     !isSelected;
+                  const waveDelay = `${(Math.floor(idx / 5) + (idx % 5)) * 34}ms`;
 
                   return (
                     <button
                       key={skill.id}
                       type="button"
                       data-pressed={isPressed ? 'true' : 'false'}
+                      data-wave={sectionInView && !prefersReduced ? 'true' : 'false'}
                       data-selected={isSelected ? 'true' : 'false'}
                       aria-pressed={selectedSkill?.id === skill.id}
                       aria-label={`${skill.name} — ${skill.category}`}
                       style={{
                         '--cap-color': skill.color,
                         '--cap-shade': skill.shade,
+                        '--wave-delay': waveDelay,
                         opacity: isDimmed ? 0.35 : 1,
                       }}
                       onPointerDown={() => pressKey(skill)}
@@ -618,20 +787,36 @@ export default function TechStack() {
                 })}
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Organized Recruiter Quick-Scan Directory (4 Clean Category Groups) */}
-        <div className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2 lg:grid-cols-4">
-          {groupedSkills.map((group) => {
+        {/* Organized Recruiter Quick-Scan Directory (4 Clean Category Groups, bidirectional stagger) */}
+        <div
+          onMouseLeave={() => {
+            if (isFinePointer) setHoveredSkill(null);
+          }}
+          className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {groupedSkills.map((group, gIdx) => {
             const isHighlighted =
               activeCategory === 'all' || activeCategory === group.id;
             return (
-              <div
+              <motion.div
                 key={group.id}
-                className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-opacity duration-200 ${
-                  isHighlighted ? 'opacity-100' : 'opacity-45'
-                }`}
+                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 18 }}
+                animate={
+                  sectionInView
+                    ? { opacity: isHighlighted ? 1 : 0.45, y: 0 }
+                    : prefersReduced
+                      ? { opacity: isHighlighted ? 1 : 0.45, y: 0 }
+                      : { opacity: 0.18, y: 14 }
+                }
+                transition={{
+                  duration: 0.55,
+                  delay: gIdx * 0.06,
+                  ease: LUX_EASE,
+                }}
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
               >
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
                   {group.label}
@@ -646,13 +831,6 @@ export default function TechStack() {
                         onMouseEnter={() => {
                           if (isFinePointer) setHoveredSkill(skill);
                         }}
-                        onMouseLeave={() => {
-                          if (isFinePointer) {
-                            setHoveredSkill((prev) =>
-                              prev?.id === skill.id ? null : prev
-                            );
-                          }
-                        }}
                         onClick={() => tapSkillPill(skill)}
                         className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-[11px] transition-colors ${
                           active
@@ -662,7 +840,9 @@ export default function TechStack() {
                       >
                         <span
                           aria-hidden="true"
-                          style={{ backgroundColor: skill.color }}
+                          style={{
+                            backgroundColor: skill.accentColor || skill.color,
+                          }}
                           className="h-1.5 w-1.5 rounded-full"
                         />
                         <span>{skill.name}</span>
@@ -670,7 +850,7 @@ export default function TechStack() {
                     );
                   })}
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
