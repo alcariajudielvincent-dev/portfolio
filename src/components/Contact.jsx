@@ -166,7 +166,8 @@ export default function Contact({ onNotify }) {
   return (
     <section
       id="contact"
-      className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--bg-clean)] py-14 sm:py-16 lg:flex lg:min-h-[calc(100svh-136px)] lg:max-h-[840px] lg:items-center lg:py-6 [@media(min-height:800px)]:py-10"
+      style={{ overflowAnchor: 'none' }}
+      className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--bg-clean)] py-14 sm:py-16 lg:flex lg:min-h-[640px] lg:items-center lg:py-16"
     >
       <InteractiveField subtle />
 
@@ -189,7 +190,7 @@ export default function Contact({ onNotify }) {
               lines={["Let's build something", 'worth shipping.']}
               baseDelay={0.05}
               stagger={0.09}
-              className="mt-2.5 font-display text-[1.95rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.3rem] [@media(min-height:800px)]:text-[2.6rem]"
+              className="mt-2.5 font-display text-[1.95rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.3rem] lg:text-[2.5rem]"
             />
 
             <ScrollReveal
@@ -223,7 +224,7 @@ export default function Contact({ onNotify }) {
                   Cebu, PH
                 </span>
                 {localTime && (
-                  <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center gap-1 tabular-nums text-[var(--text-secondary)]">
                     <Clock className="h-3 w-3 text-[var(--signal-accent)]" />
                     {localTime}
                   </span>
@@ -369,11 +370,11 @@ export default function Contact({ onNotify }) {
             </ScrollReveal>
           </div>
 
-          {/* RIGHT COLUMN: Clean Elevated Direct Message Form — smooth bi-directional scale entrance */}
+          {/* RIGHT COLUMN: Clean Elevated Direct Message Form — locked dimensions (zero width/height shift on scroll) */}
           <ScrollReveal
-            variant="scale"
-            distance={34}
-            delay={0.14}
+            variant="up"
+            distance={24}
+            delay={0.12}
             className="lg:col-span-7"
           >
             <div
@@ -383,8 +384,9 @@ export default function Contact({ onNotify }) {
                 '--mx': '50%',
                 '--my': '0%',
                 boxShadow: 'var(--shadow-card)',
+                contain: 'layout style',
               }}
-              className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/98 p-5 sm:p-6 [@media(min-height:800px)]:p-7"
+              className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/98 p-5 sm:p-6 lg:p-7"
             >
             {/* Subtle cursor-tracked Steel Cobalt spotlight wash */}
             {!prefersReduced && (
@@ -490,7 +492,7 @@ export default function Contact({ onNotify }) {
                       if (errors.message)
                         setErrors((prev) => ({ ...prev, message: '' }));
                     }}
-                    className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/55 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder-[var(--text-muted)]/75 transition-all focus:border-[var(--signal-accent)] focus:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--signal-accent)]/20 [@media(min-height:800px)]:min-h-[120px]"
+                    className="min-h-[112px] w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/55 px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)] placeholder-[var(--text-muted)]/75 transition-all focus:border-[var(--signal-accent)] focus:bg-[var(--surface)] focus:outline-none focus:ring-2 focus:ring-[var(--signal-accent)]/20"
                   />
                   {errors.message && (
                     <p className="mt-1 font-mono text-[10.5px] text-red-500">

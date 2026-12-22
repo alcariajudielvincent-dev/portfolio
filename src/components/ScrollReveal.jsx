@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 export const STUDIO_EASE = [0.22, 1, 0.36, 1];
 
@@ -26,21 +26,87 @@ function ensureScrollTracker() {
 }
 
 /**
+ * Asymmetric-Hysteresis Bi-Directional Viewport Hook
+ * --------------------------------------------------
+ * - Enters (`visible = true`) as soon as the element crosses inside the viewport.
+ * - ONLY resets (`visible = false`) after the element has completely exited the
+ *   viewport with a 28px buffer (`rootMargin: '28px 0px 28px 0px'`).
+ *
+ * This completely eliminates IntersectionObserver oscillation / flickering and
+ * mobile URL-bar jitter while keeping crisp bi-directional replays scrolling up & down!
+ */
+function useBiDirectionalView(ref, isMobile) {
+  const [visible, setVisible] = useState(false);
+  const [fromTop, setFromTop] = useState(false);
+
+  useEffect(() => {
+    ensureScrollTracker();
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+
+    // Check immediately if already inside viewport on mount
+    const initRect = el.getBoundingClientRect();
+    if (initRect.top < window.innerHeight * 0.98 && initRect.bottom > window.innerHeight * 0.02) {
+      setVisible(true);
+    }
+
+    const enterMargin = isMobile ? '-2% 0px -2% 0px' : '-5% 0px -5% 0px';
+
+    const enterObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+        }
+      },
+      { rootMargin: enterMargin, threshold: 0 }
+    );
+
+    const exitObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && !entry.isIntersecting) {
+          const rect = entry.boundingClientRect;
+          if (rect.bottom <= 0) {
+            setFromTop(true);
+          } else if (rect.top >= window.innerHeight) {
+            setFromTop(false);
+          } else {
+            setFromTop(globalScrollDir === 'up');
+          }
+          setVisible(false);
+        }
+      },
+      { rootMargin: '28px 0px 28px 0px', threshold: 0 }
+    );
+
+    enterObserver.observe(el);
+    exitObserver.observe(el);
+
+    return () => {
+      enterObserver.disconnect();
+      exitObserver.disconnect();
+    };
+  }, [ref, isMobile]);
+
+  return { visible, fromTop };
+}
+
+/**
  * Studio-Grade Bi-Directional ScrollReveal Primitive (60fps GPU-Only)
  * -------------------------------------------------------------------
- * Triggers crisp, unmistakably visible staggered entrances the exact moment an
- * element enters the visible viewport — and cleanly replays from the opposite
- * direction when scrolling back UP or back DOWN!
- *
- * Strictly GPU-only (`transform` + `opacity` — zero blur/layout reflows).
- * Uses `amount: 'some'` so tall mobile elements NEVER get stuck dimmed/invisible.
+ * Strictly GPU-only (`transform` + `opacity` — zero layout/width/height shifts).
+ * `up` / `left` / `right` keep `scale: 1` locked so card dimensions never change;
+ * `scale` applies subtle GPU elevation only when explicitly requested.
  */
 export default function ScrollReveal({
   children,
   className = '',
   style,
   variant = 'up',
-  distance = 30,
+  distance = 28,
   delay = 0,
   duration,
   keepOpaque = false,
@@ -52,11 +118,8 @@ export default function ScrollReveal({
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return !window.matchMedia('(min-width: 768px)').matches;
   });
-  // Track whether the element is entering from above (scrolling UP) or below (scrolling DOWN)
-  const [fromTop, setFromTop] = useState(false);
 
   useEffect(() => {
-    ensureScrollTracker();
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(min-width: 768px)');
     const sync = () => setIsMobile(!mq.matches);
@@ -65,26 +128,7 @@ export default function ScrollReveal({
     return () => mq.removeEventListener?.('change', sync);
   }, []);
 
-  const inView = useInView(ref, {
-    once: false,
-    amount: 'some',
-    margin: isMobile ? '-3% 0px -3% 0px' : '-7% 0px -7% 0px',
-  });
-
-  useEffect(() => {
-    if (!inView && ref.current && typeof window !== 'undefined') {
-      const rect = ref.current.getBoundingClientRect();
-      // If element exited above the viewport, next entry will be scrolling UP (glide down from top)
-      // If element exited below the viewport, next entry will be scrolling DOWN (glide up from bottom)
-      if (rect.bottom <= window.innerHeight * 0.45) {
-        setFromTop(true);
-      } else if (rect.top >= window.innerHeight * 0.55) {
-        setFromTop(false);
-      } else {
-        setFromTop(globalScrollDir === 'up');
-      }
-    }
-  }, [inView]);
+  const { visible, fromTop } = useBiDirectionalView(ref, isMobile);
 
   if (prefersReduced) {
     const StaticTag = as;
@@ -95,7 +139,7 @@ export default function ScrollReveal({
     );
   }
 
-  const travel = isMobile ? Math.min(20, Math.round(distance * 0.68)) : distance;
+  const travel = isMobile ? Math.min(18, Math.round(distance * 0.65)) : distance;
   const effectiveVariant =
     isMobile && (variant === 'left' || variant === 'right') ? 'up' : variant;
   const dirSign = fromTop ? -1 : 1;
@@ -110,28 +154,22 @@ export default function ScrollReveal({
           : 0,
     y:
       effectiveVariant === 'left' || effectiveVariant === 'right'
-        ? Math.round(travel * 0.25) * dirSign
+        ? Math.round(travel * 0.22) * dirSign
         : travel * dirSign,
-    scale: keepOpaque
-      ? 1
-      : effectiveVariant === 'scale'
-        ? isMobile
-          ? 0.95
-          : 0.93
-        : isMobile
-          ? 0.985
-          : 0.975,
+    ...(effectiveVariant === 'scale' && !keepOpaque
+      ? { scale: isMobile ? 0.97 : 0.955 }
+      : {}),
   };
 
   const visibleState = {
     opacity: 1,
     x: 0,
     y: 0,
-    scale: 1,
+    ...(effectiveVariant === 'scale' && !keepOpaque ? { scale: 1 } : {}),
   };
 
-  const enterDuration = duration ?? (isMobile ? 0.46 : 0.64);
-  const enterDelay = isMobile ? Math.min(delay * 0.65, 0.2) : delay;
+  const enterDuration = duration ?? (isMobile ? 0.44 : 0.62);
+  const enterDelay = isMobile ? Math.min(delay * 0.65, 0.18) : delay;
 
   const MotionTag = motion[as] || motion.div;
 
@@ -139,11 +177,11 @@ export default function ScrollReveal({
     <MotionTag
       ref={ref}
       initial={hiddenState}
-      animate={inView ? visibleState : hiddenState}
+      animate={visible ? visibleState : hiddenState}
       transition={
-        inView
+        visible
           ? { duration: enterDuration, delay: enterDelay, ease: STUDIO_EASE }
-          : { duration: 0.22, delay: 0, ease: 'easeOut' }
+          : { duration: 0.16, delay: 0, ease: 'easeOut' }
       }
       style={style}
       className={className}
@@ -167,24 +205,18 @@ export function MaskLineReveal({
 }) {
   const ref = useRef(null);
   const prefersReduced = useReducedMotion();
-  const [fromTop, setFromTop] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    ensureScrollTracker();
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsMobile(!mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
   }, []);
 
-  const inView = useInView(ref, {
-    once: false,
-    amount: 'some',
-    margin: '-6% 0px -6% 0px',
-  });
-
-  useEffect(() => {
-    if (!inView && ref.current && typeof window !== 'undefined') {
-      const rect = ref.current.getBoundingClientRect();
-      setFromTop(rect.bottom <= window.innerHeight * 0.45);
-    }
-  }, [inView]);
+  const { visible, fromTop } = useBiDirectionalView(ref, isMobile);
 
   const Tag = as;
 
@@ -209,15 +241,15 @@ export function MaskLineReveal({
           <motion.span
             className={`block ${lineClassName}`}
             initial={{ y: hiddenY, opacity: 0 }}
-            animate={inView ? { y: '0%', opacity: 1 } : { y: hiddenY, opacity: 0 }}
+            animate={visible ? { y: '0%', opacity: 1 } : { y: hiddenY, opacity: 0 }}
             transition={
-              inView
+              visible
                 ? {
-                    duration: 0.68,
+                    duration: 0.66,
                     delay: baseDelay + idx * stagger,
                     ease: STUDIO_EASE,
                   }
-                : { duration: 0.2, delay: 0, ease: 'easeOut' }
+                : { duration: 0.16, delay: 0, ease: 'easeOut' }
             }
           >
             {line}
