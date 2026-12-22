@@ -99,13 +99,14 @@ export const profile = {
     { id: 'power-platform', label: 'Power Platform' },
     { id: 'databases', label: 'Databases' },
     { id: 'tools-styling', label: 'Tools & Styling' },
+    { id: 'ai-agents', label: 'AI & Agents' },
   ],
 
-  // 20 physical keycaps (4 rows × 5 columns) arranged in clean contiguous blocks:
-  // Row 1: [HTML] [CSS] [JS] [TS] [React]                  <- Web Core (5)
-  // Row 2: [C] [C++] [C#] | [Tailwind] [Fluent UI]         <- C-Family (3) | Styling & UI (2)
-  // Row 3: [Power Apps] [Automate] [SharePoint] | [Vite] [Git]  <- Power Platform (3) | Build & VCS (2)
-  // Row 4: [Postgres] [Supabase] [SQL Server] | [GitHub] [Vercel] <- Databases (3) | Ship & Host (2)
+  // 24 physical keycaps (4 rows × 6 columns) with a dedicated right-hand AI & Agents macro column:
+  // Row 1: [HTML] [CSS] [JS] [TS] [React] | [Claude Code]
+  // Row 2: [C] [C++] [C#] [Tailwind] [Fluent UI] | [Gemini]
+  // Row 3: [Power Apps] [Automate] [SharePoint] [Vite] [Git] | [Antigravity]
+  // Row 4: [Postgres] [Supabase] [SQL Server] [GitHub] [Vercel] | [Codex]
   keyboardSkills: [
     // Row 1 — Core Web Stack (5)
     {
@@ -182,6 +183,21 @@ export const profile = {
       tagline:
         'Component-driven architecture, reusable hooks, and responsive state flows for modern web applications.',
       specs: ['Components', 'Custom Hooks', 'Interactive SPAs'],
+    },
+    {
+      id: 'claude-code',
+      name: 'Claude Code',
+      row: 1,
+      group: 'ai-agents',
+      category: 'AI & Agents',
+      context: 'AI Coding CLI',
+      color: '#D97757',
+      shade: '#9E4C32',
+      ink: 'light',
+      logoKey: 'claudecode',
+      tagline:
+        'Agentic terminal coding assistant used for multi-file architecture planning, deep refactoring, and rapid debugging.',
+      specs: ['Agentic CLI', 'Deep Refactors', 'Fast Debugging'],
     },
 
     // Row 2 — C-Family Languages (3) + Styling & UI (2)
@@ -260,6 +276,22 @@ export const profile = {
         'Microsoft UI design system used alongside Power Apps and web apps for clean, consistent enterprise controls.',
       specs: ['UI Controls', 'Design System', 'Enterprise Polish'],
     },
+    {
+      id: 'gemini',
+      name: 'Gemini',
+      row: 2,
+      group: 'ai-agents',
+      category: 'AI & Agents',
+      context: 'Google AI Model',
+      color: '#1A1E29',
+      shade: '#0D1017',
+      accentColor: '#4285F4',
+      ink: 'light',
+      logoKey: 'gemini',
+      tagline:
+        'Multimodal AI powering code reasoning, UI iteration, and intelligent app features across modern web builds.',
+      specs: ['Multimodal AI', 'Code Reasoning', 'App Integration'],
+    },
 
     // Row 3 — Power Platform (3) + Build & Version Control (2)
     {
@@ -336,6 +368,21 @@ export const profile = {
       tagline:
         'Clean commit history, feature branching, and safe iteration across personal and team codebases.',
       specs: ['Branching', 'Clean Commits', 'Safe Iteration'],
+    },
+    {
+      id: 'antigravity',
+      name: 'Antigravity',
+      row: 3,
+      group: 'ai-agents',
+      category: 'AI & Agents',
+      context: 'Agentic IDE',
+      color: '#0EA5E9',
+      shade: '#0369A1',
+      ink: 'light',
+      logoKey: 'antigravity',
+      tagline:
+        'Agent-first IDE for orchestrating full-stack development, live browser testing, and high-craft interactive UI polish.',
+      specs: ['Agentic IDE', 'Live Verification', 'Full-Stack Flow'],
     },
 
     // Row 4 — Databases (3) + Shipping & Hosting (2)
@@ -414,6 +461,21 @@ export const profile = {
       tagline:
         'Zero-config production hosting and automatic GitHub preview deployments powering DIEL.DEV and modern web apps.',
       specs: ['Auto Deploys', 'Edge Hosting', 'GitHub CI/CD'],
+    },
+    {
+      id: 'codex',
+      name: 'Codex',
+      row: 4,
+      group: 'ai-agents',
+      category: 'AI & Agents',
+      context: 'OpenAI Coding Agent',
+      color: '#5568FF',
+      shade: '#3845C4',
+      ink: 'light',
+      logoKey: 'codex',
+      tagline:
+        'Autonomous coding agent leveraged for rapid prototyping, code generation, and streamlined engineering workflows.',
+      specs: ['Coding Agent', 'Rapid Prototyping', 'Code Generation'],
     },
   ],
 

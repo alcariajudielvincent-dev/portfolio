@@ -241,18 +241,18 @@ html[data-theme-transition="to-dark"]::view-transition-new(root) {
   box-shadow: var(--kb-well-shadow);
 }
 
-/* CRITICAL: preserve-3d directly on the CSS Grid so Z-depth never flattens */
+/* CRITICAL: preserve-3d directly on the CSS Grid so Z-depth never flattens (6x4 with AI macro column) */
 .iso-grid {
   display: grid;
-  grid-template-columns: repeat(5, 62px);
-  gap: 10px;
+  grid-template-columns: repeat(6, 56px);
+  gap: 9px;
   transform-style: preserve-3d;
 }
 
 .iso-key {
   position: relative;
-  width: 62px;
-  height: 62px;
+  width: 56px;
+  height: 56px;
   transform-style: preserve-3d;
   transform: translateZ(0px);
   transition: transform 75ms cubic-bezier(0.2, 0.9, 0.3, 1);

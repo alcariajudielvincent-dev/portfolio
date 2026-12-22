@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 /**
  * Official inline SVG logos for DIEL.DEV.
  * - `TechLogo`: full-color official brand logos (used in CaseStudyDrawer & badges)
@@ -7,6 +9,7 @@
  */
 
 export function TechLogo({ logoKey, className = 'h-7 w-7' }) {
+  const uid = useId();
   const base = {
     viewBox: '0 0 48 48',
     fill: 'none',
@@ -338,6 +341,119 @@ export function TechLogo({ logoKey, className = 'h-7 w-7' }) {
         </svg>
       );
 
+    case 'claudecode':
+      return (
+        <svg {...base}>
+          <rect x="5" y="5" width="38" height="38" rx="10" fill="#D97757" />
+          <g stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round">
+            <path d="M24 11.5V36.5" />
+            <path d="M11.5 24H36.5" />
+            <path d="M15.2 15.2L32.8 32.8" />
+            <path d="M32.8 15.2L15.2 32.8" />
+          </g>
+          <circle cx="24" cy="24" r="3.4" fill="#FFFFFF" />
+        </svg>
+      );
+
+    case 'gemini':
+      return (
+        <svg {...base}>
+          <defs>
+            {/* Official Google Gemini 4-color sparkle gradient (Red / Yellow / Green / Blue) */}
+            <linearGradient id={`${uid}-g-base`} x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#EA4335" />
+              <stop offset="35%" stopColor="#FBBC05" />
+              <stop offset="68%" stopColor="#34A853" />
+              <stop offset="100%" stopColor="#4285F4" />
+            </linearGradient>
+            <radialGradient id={`${uid}-g-blue`} cx="76%" cy="24%" r="58%">
+              <stop offset="0%" stopColor="#4285F4" stopOpacity="1" />
+              <stop offset="65%" stopColor="#4285F4" stopOpacity="0.6" />
+              <stop offset="100%" stopColor="#4285F4" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-g-red`} cx="22%" cy="22%" r="54%">
+              <stop offset="0%" stopColor="#EA4335" stopOpacity="0.98" />
+              <stop offset="65%" stopColor="#EA4335" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#EA4335" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-g-yellow`} cx="24%" cy="78%" r="54%">
+              <stop offset="0%" stopColor="#FBBC05" stopOpacity="0.98" />
+              <stop offset="65%" stopColor="#FBBC05" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#FBBC05" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-g-green`} cx="76%" cy="78%" r="56%">
+              <stop offset="0%" stopColor="#34A853" stopOpacity="0.98" />
+              <stop offset="65%" stopColor="#34A853" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#34A853" stopOpacity="0" />
+            </radialGradient>
+            <clipPath id={`${uid}-g-clip`}>
+              <path d="M24 5.5C25.9 15.8 32.2 22.1 42.5 24C32.2 25.9 25.9 32.2 24 42.5C22.1 32.2 15.8 25.9 5.5 24C15.8 22.1 22.1 15.8 24 5.5Z" />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${uid}-g-clip)`}>
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-g-base)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-g-red)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-g-yellow)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-g-green)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-g-blue)`} />
+          </g>
+        </svg>
+      );
+
+    case 'antigravity':
+      return (
+        <svg {...base}>
+          <path
+            d="M24 7.5L39 38.5H31.8L24 22.2L16.2 38.5H9L24 7.5Z"
+            fill="#2563EB"
+          />
+          <path
+            d="M11 32.5C15.5 27.5 32.5 27.5 37 32.5"
+            stroke="#60A5FA"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+          <circle cx="24" cy="15.5" r="2.6" fill="#FFFFFF" />
+        </svg>
+      );
+
+    case 'codex':
+      return (
+        <svg {...base}>
+          <defs>
+            <radialGradient id="codex-cloud-grad" cx="38%" cy="28%" r="72%">
+              <stop offset="0%" stopColor="#9DB2FF" />
+              <stop offset="48%" stopColor="#6374FF" />
+              <stop offset="100%" stopColor="#3B42F6" />
+            </radialGradient>
+          </defs>
+          {/* Official 6-lobe Codex cloud-blossom silhouette */}
+          <g fill="url(#codex-cloud-grad)">
+            <circle cx="24" cy="24" r="11.5" />
+            <circle cx="23.5" cy="14" r="8.2" />
+            <circle cx="32.5" cy="18.2" r="7.6" />
+            <circle cx="33.5" cy="27.8" r="7.5" />
+            <circle cx="25.2" cy="34.2" r="7.8" />
+            <circle cx="15.8" cy="30.2" r="7.6" />
+            <circle cx="14.6" cy="20.6" r="7.6" />
+          </g>
+          {/* Bold >_ terminal prompt */}
+          <path
+            d="M17.6 18.8L22.6 23.8L17.6 28.8"
+            stroke="#FFFFFF"
+            strokeWidth="3.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M25.4 28.6H31.8"
+            stroke="#FFFFFF"
+            strokeWidth="3.3"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+
     case 'git':
     default:
       return (
@@ -370,6 +486,7 @@ export function TechLogo({ logoKey, className = 'h-7 w-7' }) {
  * tailored specifically for vibrant 3D mechanical keycap top faces.
  */
 export function KeycapLogo({ logoKey, ink = 'light', className = 'h-7 w-7' }) {
+  const uid = useId();
   const fill = ink === 'dark' ? '#18181A' : '#FFFFFF';
   const base = {
     viewBox: '0 0 48 48',
@@ -731,6 +848,112 @@ export function KeycapLogo({ logoKey, ink = 'light', className = 'h-7 w-7' }) {
           <path
             d="M22.2 18H24.6L26 26.2L27.9 18H30L31.9 26.2L33.3 18H35.6L33.1 30H30.8L29 22.3L27.1 30H24.8L22.2 18Z"
             fill="#FFFFFF"
+          />
+        </svg>
+      );
+
+    case 'claudecode':
+      return (
+        <svg {...base}>
+          <g stroke={fill} strokeWidth="3.1" strokeLinecap="round">
+            <path d="M24 9.5V38.5" />
+            <path d="M9.5 24H38.5" />
+            <path d="M13.8 13.8L34.2 34.2" />
+            <path d="M34.2 13.8L13.8 34.2" />
+            <path d="M18.2 11L29.8 37" strokeWidth="2.2" opacity="0.72" />
+            <path d="M29.8 11L18.2 37" strokeWidth="2.2" opacity="0.72" />
+          </g>
+          <circle cx="24" cy="24" r="4" fill={fill} />
+        </svg>
+      );
+
+    case 'gemini':
+      return (
+        <svg {...base}>
+          <defs>
+            {/* Official 4-color Google Gemini sparkle on dark obsidian artisan keycap */}
+            <linearGradient id={`${uid}-gc-base`} x1="7" y1="7" x2="41" y2="41" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#EA4335" />
+              <stop offset="35%" stopColor="#FBBC05" />
+              <stop offset="68%" stopColor="#34A853" />
+              <stop offset="100%" stopColor="#4285F4" />
+            </linearGradient>
+            <radialGradient id={`${uid}-gc-blue`} cx="78%" cy="24%" r="60%">
+              <stop offset="0%" stopColor="#4285F4" stopOpacity="1" />
+              <stop offset="68%" stopColor="#4285F4" stopOpacity="0.62" />
+              <stop offset="100%" stopColor="#4285F4" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-gc-red`} cx="22%" cy="22%" r="56%">
+              <stop offset="0%" stopColor="#EA4335" stopOpacity="0.98" />
+              <stop offset="66%" stopColor="#EA4335" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#EA4335" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-gc-yellow`} cx="24%" cy="78%" r="56%">
+              <stop offset="0%" stopColor="#FBBC05" stopOpacity="0.98" />
+              <stop offset="66%" stopColor="#FBBC05" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#FBBC05" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-gc-green`} cx="76%" cy="78%" r="58%">
+              <stop offset="0%" stopColor="#34A853" stopOpacity="0.98" />
+              <stop offset="66%" stopColor="#34A853" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#34A853" stopOpacity="0" />
+            </radialGradient>
+            <clipPath id={`${uid}-gc-clip`}>
+              <path d="M24 5.5C25.9 16 32 22.1 42.5 24C32 25.9 25.9 32 24 42.5C22.1 32 16 25.9 5.5 24C16 22.1 22.1 16 24 5.5Z" />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${uid}-gc-clip)`}>
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-gc-base)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-gc-red)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-gc-yellow)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-gc-green)`} />
+            <rect x="4" y="4" width="40" height="40" fill={`url(#${uid}-gc-blue)`} />
+          </g>
+        </svg>
+      );
+
+    case 'antigravity':
+      return (
+        <svg {...base}>
+          <path
+            d="M24 8.5L38.5 38H31.8L24 21.8L16.2 38H9.5L24 8.5Z"
+            fill={fill}
+          />
+          <path
+            d="M10.5 32.2C15.5 26.8 32.5 26.8 37.5 32.2"
+            stroke={fill}
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            opacity="0.78"
+          />
+        </svg>
+      );
+
+    case 'codex':
+      return (
+        <svg {...base}>
+          {/* High-contrast 6-lobe Codex cloud-blossom + >_ terminal prompt for 3D keycap */}
+          <g fill={fill} opacity="0.26">
+            <circle cx="24" cy="24" r="11.8" />
+            <circle cx="23.5" cy="13.8" r="8.3" />
+            <circle cx="32.6" cy="18.2" r="7.7" />
+            <circle cx="33.6" cy="27.8" r="7.6" />
+            <circle cx="25.2" cy="34.4" r="7.9" />
+            <circle cx="15.8" cy="30.2" r="7.7" />
+            <circle cx="14.5" cy="20.6" r="7.7" />
+          </g>
+          <path
+            d="M17.2 18.6L22.6 24L17.2 29.4"
+            stroke={fill}
+            strokeWidth="3.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M25.4 29.2H32.2"
+            stroke={fill}
+            strokeWidth="3.6"
+            strokeLinecap="round"
           />
         </svg>
       );

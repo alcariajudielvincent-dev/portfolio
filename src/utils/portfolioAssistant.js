@@ -494,6 +494,25 @@ const INTENTS = [
     }),
   },
   {
+    id: 'ai-tools',
+    weight: 10,
+    phrases: [
+      'ai tools',
+      'ai workflow',
+      'claude code',
+      'google antigravity',
+      'ai agents',
+      'use ai',
+      'uses ai',
+    ],
+    terms: ['ai', 'claude', 'gemini', 'antigravity', 'codex', 'agentic', 'llm', 'prompt'],
+    reply: () => ({
+      text: `Judiel integrates modern **AI & Agentic tools** into his daily engineering workflow while keeping strong fundamentals:\n• **Claude Code** — agentic terminal workflows, multi-file refactors, and debugging.\n• **Gemini** — multimodal reasoning, UI iteration, and AI-powered app workflows.\n• **Antigravity** — agent-first IDE orchestration, live browser verification, and UI craft.\n• **Codex** — autonomous prototyping and code generation.\n\nYou can inspect all 4 on the right-hand **AI & Agents** column of his 3D Skills keyboard!`,
+      actions: [{ label: 'Explore AI & Agents Column', scrollTo: 'skills' }],
+      followUps: ['Tech Stack', 'Tell me about BITTrack', 'How does he debug?'],
+    }),
+  },
+  {
     id: 'skills',
     weight: 8,
     phrases: ['tech stack', 'programming languages', 'what languages', 'what tools', 'web stack'],
@@ -522,9 +541,9 @@ const INTENTS = [
       'frontend',
     ],
     reply: () => ({
-      text: `Judiel's **20-tool stack** spans 4 organized areas:\n• **Languages & Web**: HTML, CSS, JavaScript, TypeScript, React, C, C++, C#\n• **Power Platform**: Power Apps, Power Automate, SharePoint\n• **Databases**: PostgreSQL, Supabase, SQL Server (SSMS)\n• **Tools & Styling**: Tailwind CSS, Fluent UI, Vite, Git, GitHub, Vercel\n\nYou can hover or click every keycap on his interactive 3D keyboard in the Skills section!`,
+      text: `Judiel's **24-tool stack** spans 5 organized areas:\n• **Languages & Web**: HTML, CSS, JavaScript, TypeScript, React, C, C++, C#\n• **Power Platform**: Power Apps, Power Automate, SharePoint\n• **Databases**: PostgreSQL, Supabase, SQL Server (SSMS)\n• **Tools & Styling**: Tailwind CSS, Fluent UI, Vite, Git, GitHub, Vercel\n• **AI & Agents**: Claude Code, Gemini, Antigravity, Codex\n\nYou can hover or click every keycap on his interactive 3D keyboard in the Skills section!`,
       actions: [{ label: 'Explore 3D Skills Keyboard', scrollTo: 'skills' }],
-      followUps: ['Tell me about BITTrack', 'Power Platform skills', 'Hardware roots'],
+      followUps: ['AI tools & workflow', 'Tell me about BITTrack', 'Power Platform skills'],
     }),
   },
   {

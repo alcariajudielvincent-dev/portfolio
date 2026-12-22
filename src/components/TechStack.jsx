@@ -131,7 +131,7 @@ function DesktopIsoBoard({
                     activeCategory !== 'all' &&
                     skill.group !== activeCategory &&
                     !isSelected;
-                  const waveDelay = `${(Math.floor(idx / 5) + (idx % 5)) * 34}ms`;
+                  const waveDelay = `${(Math.floor(idx / 6) + (idx % 6)) * 32}ms`;
 
                   return (
                     <button
@@ -276,10 +276,10 @@ export default function TechStack() {
       setIsSmUp(smMq.matches);
       setIsDesktop(deskMq.matches);
       const w = window.innerWidth;
-      if (w >= 1280) setBoardScale(0.96);
-      else if (w >= 1024) setBoardScale(0.9);
-      else if (w >= 768) setBoardScale(0.86);
-      else setBoardScale(0.72);
+      if (w >= 1280) setBoardScale(0.92);
+      else if (w >= 1024) setBoardScale(0.84);
+      else if (w >= 768) setBoardScale(0.8);
+      else setBoardScale(0.66);
     };
 
     syncViewport();
@@ -320,6 +320,12 @@ export default function TechStack() {
       map[skill.id] = idx;
     });
     return map;
+  }, [skills]);
+
+  const mobileOrderedSkills = useMemo(() => {
+    const core = skills.filter((s) => s.group !== 'ai-agents');
+    const ai = skills.filter((s) => s.group === 'ai-agents');
+    return [...core, ...ai];
   }, [skills]);
 
   const groupedSkills = useMemo(() => {
@@ -809,8 +815,8 @@ export default function TechStack() {
                 }}
                 className="rounded-2xl border p-3 pb-4 shadow-[0_16px_34px_-10px_rgba(0,0,0,0.48)]"
               >
-                <div className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-2">
-                  {skills.map((skill) => {
+                <div className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-2">
+                  {mobileOrderedSkills.map((skill) => {
                     const isSelected = selectedSkill?.id === skill.id;
                     const isDimmed =
                       activeCategory !== 'all' &&
@@ -846,8 +852,8 @@ export default function TechStack() {
           )}
         </div>
 
-        {/* Organized Recruiter Quick-Scan Directory (4 Clean Category Groups, staggered bi-directional arrival) */}
-        <div className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Organized Recruiter Quick-Scan Directory (5 Clean Category Groups including AI & Agents) */}
+        <div className="mx-auto mt-10 grid max-w-5xl grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2 lg:grid-cols-5">
           {groupedSkills.map((group, groupIdx) => {
             const isHighlighted =
               activeCategory === 'all' || activeCategory === group.id;
