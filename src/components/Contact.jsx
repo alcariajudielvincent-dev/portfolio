@@ -2,11 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
-  useInView,
   useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
 } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -20,64 +16,15 @@ import {
   Send,
 } from 'lucide-react';
 import { profile } from '../data/profile';
+import useManilaTime from '../hooks/useManilaTime';
 import InteractiveField from './InteractiveField';
+import ScrollReveal, { MaskLineReveal } from './ScrollReveal';
 
 const LUX_EASE = [0.16, 1, 0.3, 1];
 
-function useManilaTime() {
-  const [time, setTime] = useState('');
-
-  useEffect(() => {
-    const fmt = () => {
-      try {
-        return new Intl.DateTimeFormat('en-PH', {
-          timeZone: 'Asia/Manila',
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }).format(new Date());
-      } catch {
-        return '';
-      }
-    };
-    setTime(fmt());
-    const id = setInterval(() => setTime(fmt()), 30000);
-    return () => clearInterval(id);
-  }, []);
-
-  return time;
-}
-
 export default function Contact({ onNotify }) {
   const prefersReduced = useReducedMotion();
-  const sectionRef = useRef(null);
   const formCardRef = useRef(null);
-  const [isDesktop, setIsDesktop] = useState(true);
-  const inView = useInView(sectionRef, {
-    once: false,
-    amount: isDesktop ? 0.16 : 0.05,
-  });
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end end'],
-  });
-  const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 130,
-    damping: 28,
-    restDelta: 0.01,
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(min-width: 1024px) and (hover: hover)');
-    const sync = () => setIsDesktop(mq.matches);
-    sync();
-    mq.addEventListener?.('change', sync);
-    return () => mq.removeEventListener?.('change', sync);
-  }, []);
-
-  const leftColY = useTransform(smoothScroll, [0, 0.55, 1], [24, 0, 0]);
-  const rightFormY = useTransform(smoothScroll, [0, 0.55, 1], [36, 0, 0]);
   const localTime = useManilaTime();
 
   const [form, setForm] = useState({ name: '', email: '', message: '' });
@@ -219,83 +166,48 @@ export default function Contact({ onNotify }) {
   return (
     <section
       id="contact"
-      ref={sectionRef}
       className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--bg-clean)] py-14 sm:py-16 lg:flex lg:min-h-[calc(100svh-136px)] lg:max-h-[840px] lg:items-center lg:py-6 [@media(min-height:800px)]:py-10"
     >
       <InteractiveField subtle />
 
       <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-          {/* LEFT COLUMN: Editorial Availability & Direct Channels */}
-          <motion.div
-            style={prefersReduced || !isDesktop ? undefined : { y: leftColY }}
-            className="lg:col-span-5"
-          >
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-              animate={inView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.5, ease: LUX_EASE }}
-              className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]"
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
-                aria-hidden="true"
-              />
-              <span>Hire Me · Contact</span>
-            </motion.div>
+          {/* LEFT COLUMN: Editorial Availability & Direct Channels — staggered bi-directional choreography */}
+          <div className="lg:col-span-5">
+            <ScrollReveal variant="up" distance={20} delay={0}>
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
+                  aria-hidden="true"
+                />
+                <span>Hire Me · Contact</span>
+              </div>
+            </ScrollReveal>
 
-            <h2 className="mt-2.5 font-display text-[1.95rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.3rem] [@media(min-height:800px)]:text-[2.6rem]">
-              {["Let's build something", 'worth shipping.'].map((line, idx) => (
-                <span key={idx} className="block overflow-hidden pb-[0.05em]">
-                  <motion.span
-                    className="block"
-                    initial={
-                      prefersReduced
-                        ? { y: 0, opacity: 1 }
-                        : { y: '108%', opacity: 0.001 }
-                    }
-                    animate={
-                      inView
-                        ? { y: '0%', opacity: 1 }
-                        : prefersReduced
-                          ? { y: 0, opacity: 1 }
-                          : { y: '35%', opacity: 0.25 }
-                    }
-                    transition={{
-                      duration: 0.72,
-                      delay: inView ? 0.08 + idx * 0.09 : 0,
-                      ease: LUX_EASE,
-                    }}
-                  >
-                    {line}
-                  </motion.span>
-                </span>
-              ))}
-            </h2>
+            <MaskLineReveal
+              as="h2"
+              lines={["Let's build something", 'worth shipping.']}
+              baseDelay={0.05}
+              stagger={0.09}
+              className="mt-2.5 font-display text-[1.95rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.3rem] [@media(min-height:800px)]:text-[2.6rem]"
+            />
 
-            <motion.p
-              initial={
-                prefersReduced
-                  ? { opacity: 1 }
-                  : { opacity: 0, y: 12 }
-              }
-              animate={
-                inView
-                  ? { opacity: 1, y: 0 }
-                  : undefined
-              }
-              transition={{ duration: 0.68, delay: 0.24, ease: LUX_EASE }}
+            <ScrollReveal
+              as="p"
+              variant="up"
+              distance={20}
+              delay={0.14}
               className="mt-3.5 max-w-[42ch] text-sm leading-[1.68] text-[var(--text-secondary)] sm:text-[14.5px]"
             >
               Open to developer roles, freelance web builds, and enterprise
               Power Platform collaborations.
-            </motion.p>
+            </ScrollReveal>
 
             {/* Availability + Local Cebu Time Card */}
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
-              animate={inView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.64, delay: 0.32, ease: LUX_EASE }}
+            <ScrollReveal
+              variant="up"
+              distance={22}
+              delay={0.2}
               className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 px-4 py-3"
             >
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
@@ -317,14 +229,14 @@ export default function Contact({ onNotify }) {
                   </span>
                 )}
               </div>
-            </motion.div>
+            </ScrollReveal>
 
             {/* Direct Email Quick-Action Card */}
             {hasEmail && (
-              <motion.div
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
-                animate={inView ? { opacity: 1, y: 0 } : undefined}
-                transition={{ duration: 0.64, delay: 0.38, ease: LUX_EASE }}
+              <ScrollReveal
+                variant="up"
+                distance={22}
+                delay={0.26}
                 className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/95 px-4 py-3"
               >
                 <div className="min-w-0">
@@ -358,14 +270,14 @@ export default function Contact({ onNotify }) {
                     </>
                   )}
                 </button>
-              </motion.div>
+              </ScrollReveal>
             )}
 
             {/* Social Links Strip */}
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
-              animate={inView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.6, delay: 0.44, ease: LUX_EASE }}
+            <ScrollReveal
+              variant="up"
+              distance={20}
+              delay={0.32}
               className="mt-5 flex flex-wrap items-center gap-2.5"
             >
               <span className="mr-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--text-muted)]">
@@ -454,34 +366,26 @@ export default function Contact({ onNotify }) {
                   <Linkedin className="h-[18px] w-[18px]" />
                 </a>
               )}
-            </motion.div>
-          </motion.div>
+            </ScrollReveal>
+          </div>
 
-          {/* RIGHT COLUMN: Clean Elevated Direct Message Form */}
-          <motion.div
-            ref={formCardRef}
-            onPointerMove={handleFormPointerMove}
-            initial={
-              prefersReduced
-                ? { opacity: 1 }
-                : { opacity: 0, y: 22 }
-            }
-            animate={
-              inView
-                ? { opacity: 1, y: 0 }
-                : prefersReduced
-                  ? { opacity: 1, y: 0 }
-                  : { opacity: 0.2, y: 20 }
-            }
-            transition={{ duration: 0.72, delay: 0.14, ease: LUX_EASE }}
-            style={{
-              '--mx': '50%',
-              '--my': '0%',
-              boxShadow: 'var(--shadow-card)',
-              ...(prefersReduced || !isDesktop ? {} : { y: rightFormY }),
-            }}
-            className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/98 p-5 sm:p-6 lg:col-span-7 [@media(min-height:800px)]:p-7"
+          {/* RIGHT COLUMN: Clean Elevated Direct Message Form — smooth bi-directional scale entrance */}
+          <ScrollReveal
+            variant="scale"
+            distance={34}
+            delay={0.14}
+            className="lg:col-span-7"
           >
+            <div
+              ref={formCardRef}
+              onPointerMove={handleFormPointerMove}
+              style={{
+                '--mx': '50%',
+                '--my': '0%',
+                boxShadow: 'var(--shadow-card)',
+              }}
+              className="group relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]/98 p-5 sm:p-6 [@media(min-height:800px)]:p-7"
+            >
             {/* Subtle cursor-tracked Steel Cobalt spotlight wash */}
             {!prefersReduced && (
               <div
@@ -663,7 +567,8 @@ export default function Contact({ onNotify }) {
                 </AnimatePresence>
               </form>
             </div>
-          </motion.div>
+          </div>
+          </ScrollReveal>
         </div>
       </div>
     </section>

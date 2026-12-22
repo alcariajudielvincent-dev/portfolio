@@ -1,28 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  motion,
-  useInView,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
+import { useRef } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ExternalLink, Lock } from 'lucide-react';
 import { profile } from '../data/profile';
 import { projects } from '../data/projects';
 import ProjectPreview from './ProjectPreview';
 import { TechLogo } from './TechLogos';
-
-const LUX_EASE = [0.16, 1, 0.3, 1];
+import ScrollReveal, { MaskLineReveal } from './ScrollReveal';
 
 function ProjectCard({
   project,
   index,
-  inView,
   prefersReduced,
-  isDesktop,
   onSelectProject,
-  scrollY,
 }) {
   const cardRef = useRef(null);
   const indexNumber = String(index + 1).padStart(2, '0');
@@ -38,44 +27,32 @@ function ProjectCard({
   };
 
   return (
-    <motion.article
-      ref={cardRef}
-      initial={
-        prefersReduced
-          ? { opacity: 1 }
-          : { opacity: 0, y: isDesktop ? 22 : 12 }
-      }
-      animate={
-        inView
-          ? { opacity: 1, y: 0 }
-          : prefersReduced
-            ? { opacity: 1, y: 0 }
-            : { opacity: 0.28, y: isDesktop ? 16 : 10 }
-      }
-      transition={{
-        duration: isDesktop ? 0.62 : 0.34,
-        delay: isDesktop ? 0.08 + index * 0.08 : index * 0.04,
-        ease: LUX_EASE,
-      }}
-      onPointerMove={handlePointerMove}
-      onClick={() => onSelectProject(project)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelectProject(project);
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      aria-label={`Inspect ${project.title} case study`}
-      style={{
-        '--mx': '50%',
-        '--my': '0%',
-        boxShadow: 'var(--shadow-card)',
-        ...(prefersReduced || !isDesktop ? {} : { y: scrollY }),
-      }}
-      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors duration-300 sm:transition-all sm:hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--signal-accent)_50%,var(--border))] sm:hover:shadow-[var(--shadow-card-hover)] [@media(min-height:800px)]:p-5"
+    <ScrollReveal
+      variant="scale"
+      distance={34}
+      delay={0.08 + index * 0.12}
+      className="flex"
     >
+      <article
+        ref={cardRef}
+        onPointerMove={handlePointerMove}
+        onClick={() => onSelectProject(project)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelectProject(project);
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label={`Inspect ${project.title} case study`}
+        style={{
+          '--mx': '50%',
+          '--my': '0%',
+          boxShadow: 'var(--shadow-card)',
+        }}
+        className="group relative flex w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors duration-300 sm:transition-all sm:hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--signal-accent)_50%,var(--border))] sm:hover:shadow-[var(--shadow-card-hover)] [@media(min-height:800px)]:p-5"
+      >
       {/* Subtle cursor-tracked Steel Cobalt spotlight wash on hover */}
       {!prefersReduced && (
         <div
@@ -204,113 +181,56 @@ function ProjectCard({
           </span>
         </div>
       </div>
-    </motion.article>
+      </article>
+    </ScrollReveal>
   );
 }
 
 export default function Projects({ onSelectProject }) {
   const prefersReduced = useReducedMotion();
-  const sectionRef = useRef(null);
-  const [isDesktop, setIsDesktop] = useState(true);
-  const inView = useInView(sectionRef, {
-    once: false,
-    amount: isDesktop ? 0.16 : 0.05,
-  });
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 115,
-    damping: 26,
-    restDelta: 0.01,
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(min-width: 768px) and (hover: hover)');
-    const sync = () => setIsDesktop(mq.matches);
-    sync();
-    mq.addEventListener?.('change', sync);
-    return () => mq.removeEventListener?.('change', sync);
-  }, []);
-
-  // Opposing subtle parallax on desktop only (locks to 0px on mobile so swiping/tapping BITTrack never jitters)
-  const leftCardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [26, 0, 0, -26]);
-  const rightCardY = useTransform(smoothScroll, [0, 0.3, 0.7, 1], [48, 0, 0, -14]);
 
   return (
     <section
       id="works"
-      ref={sectionRef}
       className="bg-[var(--bg-clean)] py-14 sm:py-16 lg:flex lg:min-h-[calc(100svh-76px)] lg:max-h-[880px] lg:items-center lg:py-2 [@media(min-height:800px)]:py-8"
     >
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-        {/* Split Editorial Header — keeps GitHub CTA inline on desktop for clean 1-screen fit */}
+        {/* Split Editorial Header — masked headline + bi-directional stagger */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-              animate={inView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.5, ease: LUX_EASE }}
-              className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]"
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
-                aria-hidden="true"
-              />
-              <span>Selected Work</span>
-            </motion.div>
+            <ScrollReveal variant="up" distance={20} delay={0}>
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
+                  aria-hidden="true"
+                />
+                <span>Selected Work</span>
+              </div>
+            </ScrollReveal>
 
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
-              <span className="block overflow-hidden pb-0.5">
-                <motion.span
-                  className="block"
-                  initial={
-                    prefersReduced
-                      ? { y: 0, opacity: 1 }
-                      : { y: '105%', opacity: 0.001 }
-                  }
-                  animate={
-                    inView
-                      ? { y: '0%', opacity: 1 }
-                      : prefersReduced
-                        ? { y: 0, opacity: 1 }
-                        : { y: '35%', opacity: 0.25 }
-                  }
-                  transition={{
-                    duration: 0.72,
-                    delay: inView ? 0.06 : 0,
-                    ease: LUX_EASE,
-                  }}
-                >
-                  Projects
-                </motion.span>
-              </span>
-            </h2>
+            <MaskLineReveal
+              as="h2"
+              lines={['Projects']}
+              baseDelay={0.05}
+              className="mt-2 font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl"
+            />
 
-            <motion.p
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-              animate={inView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.65, delay: 0.14, ease: LUX_EASE }}
-              className="mt-1.5 max-w-xl text-sm text-[var(--text-secondary)]"
-            >
+            <ScrollReveal as="p" variant="up" distance={18} delay={0.12} className="mt-1.5 max-w-xl text-sm text-[var(--text-secondary)]">
               Enterprise workflow tools and full-stack web apps built from concept to production.
-            </motion.p>
+            </ScrollReveal>
           </div>
 
-          <motion.a
-            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-            animate={inView ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 0.6, delay: 0.18, ease: LUX_EASE }}
-            href={profile.githubUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden shrink-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--signal-accent)] hover:text-[var(--signal-accent)] sm:inline-flex"
-          >
-            <span>GitHub Profile</span>
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </motion.a>
+          <ScrollReveal variant="up" distance={18} delay={0.14} className="hidden sm:block">
+            <a
+              href={profile.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--signal-accent)] hover:text-[var(--signal-accent)]"
+            >
+              <span>GitHub Profile</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </ScrollReveal>
         </div>
 
         {/* Symmetrical Showcase Grid (2 flagship cards on desktop, scales cleanly for 3+) */}
@@ -324,17 +244,14 @@ export default function Projects({ onSelectProject }) {
               key={project.id}
               project={project}
               index={index}
-              inView={inView}
               prefersReduced={prefersReduced}
-              isDesktop={isDesktop}
               onSelectProject={onSelectProject}
-              scrollY={index % 2 === 0 ? leftCardY : rightCardY}
             />
           ))}
         </div>
 
         {/* Mobile-only GitHub CTA */}
-        <div className="mt-6 flex justify-center sm:hidden">
+        <ScrollReveal variant="up" distance={18} delay={0.15} className="mt-6 flex justify-center sm:hidden">
           <a
             href={profile.githubUrl}
             target="_blank"
@@ -344,7 +261,7 @@ export default function Projects({ onSelectProject }) {
             <span>View GitHub Profile</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </a>
-        </div>
+        </ScrollReveal>
       </div>
     </section>
   );

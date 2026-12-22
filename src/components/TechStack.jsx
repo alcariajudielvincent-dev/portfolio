@@ -14,6 +14,7 @@ import { profile } from '../data/profile';
 import { KeycapLogo } from './TechLogos';
 import { playKeyDown, playKeyUp } from '../utils/keySound';
 import { smoothScrollToId } from '../utils/smoothScroll';
+import ScrollReveal, { MaskLineReveal } from './ScrollReveal';
 
 const ease = [0.22, 1, 0.36, 1];
 const LUX_EASE = [0.16, 1, 0.3, 1];
@@ -472,50 +473,26 @@ export default function TechStack() {
       className="bg-studio-tint scroll-mt-20 overflow-x-clip border-y border-[var(--border)] py-14 sm:py-16 lg:flex lg:min-h-[calc(100svh-4rem)] lg:flex-col lg:justify-center lg:py-16"
     >
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-        {/* Centered Header + Eyebrow + Hint + Sound Toggle + Category Tabs */}
-        <motion.div
-          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
-          animate={
-            sectionInView
-              ? { opacity: 1, y: 0 }
-              : prefersReduced
-                ? { opacity: 1, y: 0 }
-                : { opacity: 0.25, y: 12 }
-          }
-          transition={{ duration: 0.42, ease: LUX_EASE }}
-          className="text-center"
-        >
-          <div className="mb-2 inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
-              aria-hidden="true"
-            />
-            <span>Interactive Deck</span>
-          </div>
+        {/* Centered Header + Eyebrow + Masked Title + Hint + Sound Toggle + Category Tabs */}
+        <div className="text-center">
+          <ScrollReveal variant="up" distance={20} delay={0}>
+            <div className="mb-2 inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
+                aria-hidden="true"
+              />
+              <span>Interactive Deck</span>
+            </div>
+          </ScrollReveal>
 
-          <h2 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
-            <span className="block overflow-hidden pb-0.5">
-              <motion.span
-                className="block"
-                initial={
-                  prefersReduced
-                    ? { y: 0, opacity: 1 }
-                    : { y: '105%', opacity: 0.001 }
-                }
-                animate={
-                  sectionInView
-                    ? { y: '0%', opacity: 1 }
-                    : prefersReduced
-                      ? { y: 0, opacity: 1 }
-                      : { y: '28%', opacity: 0.35 }
-                }
-                transition={{ duration: 0.52, ease: LUX_EASE }}
-              >
-                Skills &amp; Tech Stack
-              </motion.span>
-            </span>
-          </h2>
+          <MaskLineReveal
+            as="h2"
+            lines={['Skills & Tech Stack']}
+            baseDelay={0.04}
+            className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl"
+          />
 
+          <ScrollReveal variant="up" distance={18} delay={0.1}>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
             <p className="font-mono text-xs text-[var(--text-muted)]">
               {isFinePointer ? '(hover or click a key)' : '(tap a keycap)'}
@@ -588,7 +565,8 @@ export default function TechStack() {
               );
             })}
           </div>
-        </motion.div>
+          </ScrollReveal>
+        </div>
 
         {/* Balanced Stage: Fixed-Height Readout Card (Left / Mobile Top) + Keyboard (Right / Mobile Bottom) */}
         <div
@@ -597,8 +575,14 @@ export default function TechStack() {
           onMouseLeave={handleStageLeave}
           className="mt-8 grid items-center gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-10"
         >
-          {/* Fixed-Size Hardware Spec Inspector Card — Strict CSS paint/layout containment prevents iOS sibling shake */}
-          <div className="mx-auto w-full max-w-lg lg:col-span-5 lg:mx-0 lg:max-w-none">
+          {/* Fixed-Size Hardware Spec Inspector Card — Bi-directional glide + strict CSS paint containment */}
+          <ScrollReveal
+            variant="up"
+            distance={24}
+            delay={0.08}
+            keepOpaque
+            className="mx-auto w-full max-w-lg lg:col-span-5 lg:mx-0 lg:max-w-none"
+          >
             <div
               style={{
                 boxShadow: 'var(--shadow-card-hover)',
@@ -788,7 +772,7 @@ export default function TechStack() {
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Conditional Mount: Desktop 3D Board (>= 640px) vs Ultra-Lightweight Mobile 5×4 Keypad (< 640px) */}
           {isSmUp ? (
@@ -810,16 +794,11 @@ export default function TechStack() {
               releaseKey={releaseKey}
             />
           ) : (
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0.35, y: 12 }}
-              animate={
-                sectionInView
-                  ? { opacity: 1, y: 0 }
-                  : prefersReduced
-                    ? { opacity: 1, y: 0 }
-                    : { opacity: 0.35, y: 12 }
-              }
-              transition={{ duration: 0.34, ease: LUX_EASE }}
+            <ScrollReveal
+              variant="up"
+              distance={22}
+              delay={0.14}
+              keepOpaque
               className="mx-auto w-full max-w-sm"
             >
               <div
@@ -863,59 +842,60 @@ export default function TechStack() {
                   })}
                 </div>
               </div>
-            </motion.div>
+            </ScrollReveal>
           )}
         </div>
 
-        {/* Organized Recruiter Quick-Scan Directory (4 Clean Category Groups) */}
-        <div
-          onMouseLeave={() => {
-            if (isFinePointer) setHoveredSkill(null);
-          }}
-          className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {groupedSkills.map((group) => {
+        {/* Organized Recruiter Quick-Scan Directory (4 Clean Category Groups, staggered bi-directional arrival) */}
+        <div className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 border-t border-[var(--border)] pt-8 sm:grid-cols-2 lg:grid-cols-4">
+          {groupedSkills.map((group, groupIdx) => {
             const isHighlighted =
               activeCategory === 'all' || activeCategory === group.id;
             return (
-              <div
+              <ScrollReveal
                 key={group.id}
-                style={{ opacity: isHighlighted ? 1 : 0.45 }}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-opacity duration-200"
+                variant="up"
+                distance={24}
+                delay={groupIdx * 0.07}
               >
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                  {group.label}
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {group.items.map((skill) => {
-                    const active = displayedSkill?.id === skill.id;
-                    return (
-                      <button
-                        key={skill.id}
-                        type="button"
-                        onMouseEnter={() => {
-                          if (isFinePointer) setHoveredSkill(skill);
-                        }}
-                        onClick={() => tapSkillPill(skill)}
-                        className={`inline-flex touch-manipulation items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-[11px] transition-colors ${
-                          active
-                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-text)]'
-                            : 'border-[var(--border)] bg-[var(--bg-clean)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            backgroundColor: skill.accentColor || skill.color,
+                <div
+                  style={{ opacity: isHighlighted ? 1 : 0.45 }}
+                  className="h-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-opacity duration-200"
+                >
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    {group.label}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {group.items.map((skill) => {
+                      const active = displayedSkill?.id === skill.id;
+                      return (
+                        <button
+                          key={skill.id}
+                          type="button"
+                          onMouseEnter={() => {
+                            if (isFinePointer) setHoveredSkill(skill);
                           }}
-                          className="h-1.5 w-1.5 rounded-full"
-                        />
-                        <span>{skill.name}</span>
-                      </button>
-                    );
-                  })}
+                          onClick={() => tapSkillPill(skill)}
+                          className={`inline-flex touch-manipulation items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-[11px] transition-colors ${
+                            active
+                              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-text)]'
+                              : 'border-[var(--border)] bg-[var(--bg-clean)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              backgroundColor: skill.accentColor || skill.color,
+                            }}
+                            className="h-1.5 w-1.5 rounded-full"
+                          />
+                          <span>{skill.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>

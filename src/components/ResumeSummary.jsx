@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   motion,
-  useInView,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -10,6 +9,7 @@ import {
 } from 'framer-motion';
 import { Briefcase, Download, GraduationCap, MapPin } from 'lucide-react';
 import { profile } from '../data/profile';
+import ScrollReveal, { MaskLineReveal } from './ScrollReveal';
 
 const LUX_EASE = [0.16, 1, 0.3, 1];
 
@@ -23,8 +23,6 @@ function TimelineMilestone({
   const rowRef = useRef(null);
   const nodeRef = useRef(null);
   const thresholdRef = useRef(idx === 0 ? 0.14 : 0.78);
-  // Bidirectional scroll reveal with low 8% threshold so tall mobile cards replay smoothly without stalling dim
-  const rowInView = useInView(rowRef, { once: false, amount: 0.08 });
   const [isLit, setIsLit] = useState(Boolean(prefersReduced));
   const [pulseCount, setPulseCount] = useState(0);
 
@@ -80,21 +78,11 @@ function TimelineMilestone({
       ref={rowRef}
       className="relative grid grid-cols-[44px_1fr] items-center gap-4 md:grid-cols-[1fr_48px_1fr] md:gap-8"
     >
-      {/* Desktop Opposite-Side Period & Status */}
-      <motion.div
-        initial={
-          prefersReduced
-            ? { opacity: 1 }
-            : { opacity: 0, x: isRight ? -20 : 20 }
-        }
-        animate={
-          rowInView
-            ? { opacity: 1, x: 0 }
-            : prefersReduced
-              ? { opacity: 1, x: 0 }
-              : { opacity: 0.15, x: isRight ? -16 : 16 }
-        }
-        transition={{ duration: 0.72, delay: 0.14, ease: LUX_EASE }}
+      {/* Desktop Opposite-Side Period & Status — glides in smoothly scrolling up & down */}
+      <ScrollReveal
+        variant={isRight ? 'left' : 'right'}
+        distance={28}
+        delay={0.04}
         className={`hidden md:flex md:flex-col ${
           isRight
             ? 'md:col-start-1 md:row-start-1 md:items-end md:text-right'
@@ -123,7 +111,7 @@ function TimelineMilestone({
           )}
           <span>{item.typeLabel}</span>
         </div>
-      </motion.div>
+      </ScrollReveal>
 
       {/* Center Spine Icon Node — glows vividly once the timeline beam reaches it */}
       <div className="relative z-10 col-start-1 row-start-1 flex items-center justify-center self-start pt-5 md:col-start-2 md:self-center md:pt-0">
@@ -191,24 +179,11 @@ function TimelineMilestone({
         </motion.div>
       </div>
 
-      {/* Milestone Card — Right on even index, Left on odd index */}
-      <motion.div
-        initial={
-          prefersReduced
-            ? { opacity: 1 }
-            : {
-                opacity: 0.2,
-                y: 12,
-              }
-        }
-        animate={
-          rowInView
-            ? { opacity: 1, y: 0 }
-            : prefersReduced
-              ? { opacity: 1, y: 0 }
-              : { opacity: 0.25, y: 12 }
-        }
-        transition={{ duration: 0.38, ease: LUX_EASE }}
+      {/* Milestone Card — Right on even index, Left on odd index; bi-directional glide */}
+      <ScrollReveal
+        variant={isRight ? 'right' : 'left'}
+        distance={34}
+        delay={0.08}
         style={{ boxShadow: 'var(--shadow-card)' }}
         className={`group relative col-start-2 row-start-1 overflow-hidden rounded-2xl border bg-[var(--surface)] p-5 transition-colors duration-250 sm:p-6 md:transition-transform md:hover:-translate-y-1 lg:p-7 ${
           isLit
@@ -270,37 +245,28 @@ function TimelineMilestone({
           {item.summary}
         </p>
 
-        {/* Micro-staggered Tech / Hardware Tags */}
+        {/* Tech / Hardware Tags */}
         {item.tags?.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {item.tags.map((tag, tIdx) => (
-              <motion.span
+            {item.tags.map((tag) => (
+              <span
                 key={tag}
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
-                animate={rowInView ? { opacity: 1, y: 0 } : undefined}
-                transition={{
-                  duration: 0.4,
-                  delay: 0.28 + tIdx * 0.045,
-                  ease: LUX_EASE,
-                }}
                 className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[var(--text-secondary)] transition-colors duration-200 group-hover:border-[color-mix(in_srgb,var(--signal-accent)_32%,var(--border))]"
               >
                 {tag}
-              </motion.span>
+              </span>
             ))}
           </div>
         )}
-      </motion.div>
+      </ScrollReveal>
     </li>
   );
 }
 
 export default function ResumeSummary() {
   const prefersReduced = useReducedMotion();
-  const headerRef = useRef(null);
   const timelineRef = useRef(null);
   const trackRef = useRef(null);
-  const headerInView = useInView(headerRef, { once: false, amount: 0.12 });
   const items = profile.timeline || [];
 
   // Live scroll-driven spine progress + silky spring tracking
@@ -328,52 +294,34 @@ export default function ResumeSummary() {
       className="bg-studio-tint border-t border-[var(--border)] py-20 sm:py-28"
     >
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
-        {/* Section Header */}
-        <div ref={headerRef} className="mx-auto max-w-xl text-center">
-          <motion.div
-            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-            animate={headerInView ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 0.55, ease: LUX_EASE }}
-            className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]"
-          >
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
-              aria-hidden="true"
-            />
-            <span>Timeline</span>
-          </motion.div>
+        {/* Section Header — masked headline + bi-directional reveal */}
+        <div className="mx-auto max-w-xl text-center">
+          <ScrollReveal variant="up" distance={20} delay={0}>
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
+                aria-hidden="true"
+              />
+              <span>Timeline</span>
+            </div>
+          </ScrollReveal>
 
-          <h2 className="mt-2.5 font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">
-            <span className="block overflow-hidden pb-0.5">
-              <motion.span
-                className="block"
-                initial={
-                  prefersReduced
-                    ? { y: 0, opacity: 1 }
-                    : { y: '105%', opacity: 0.001 }
-                }
-                animate={
-                  headerInView
-                    ? { y: '0%', opacity: 1 }
-                    : prefersReduced
-                      ? { y: 0, opacity: 1 }
-                      : { y: '28%', opacity: 0.28 }
-                }
-                transition={{ duration: 0.62, delay: headerInView ? 0.06 : 0, ease: LUX_EASE }}
-              >
-                Experience
-              </motion.span>
-            </span>
-          </h2>
+          <MaskLineReveal
+            as="h2"
+            lines={['Experience']}
+            baseDelay={0.05}
+            className="mt-2.5 font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl"
+          />
 
-          <motion.p
-            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-            animate={headerInView ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 0.65, delay: 0.16, ease: LUX_EASE }}
+          <ScrollReveal
+            as="p"
+            variant="up"
+            distance={18}
+            delay={0.12}
             className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-[15px]"
           >
             Academic milestones and hands-on engineering experience.
-          </motion.p>
+          </ScrollReveal>
         </div>
 
         {/* Generous Scroll-Animated Alternating Timeline */}

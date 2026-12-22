@@ -3,6 +3,7 @@ import {
   animate,
   AnimatePresence,
   motion,
+  useInView,
   useMotionTemplate,
   useMotionValue,
   useReducedMotion,
@@ -155,6 +156,12 @@ export default function Hero() {
   const [isHovered, setIsHovered] = useState(false);
   const [pulseCount, setPulseCount] = useState(0);
   const prefersReduced = useReducedMotion();
+  const heroRef = useRef(null);
+  const heroInView = useInView(heroRef, {
+    once: false,
+    amount: 'some',
+    margin: '-6% 0px -6% 0px',
+  });
   const stageRef = useRef(null);
   const portraitRef = useRef(null);
   const holdTimerRef = useRef(null);
@@ -338,6 +345,7 @@ export default function Hero() {
   return (
     <section
       id="top"
+      ref={heroRef}
       className="bg-studio-tint relative flex items-center overflow-hidden pt-[76px] sm:pt-[84px] md:flex-1 md:pt-[76px]"
     >
       <InteractiveField focusRight />
@@ -362,11 +370,11 @@ export default function Hero() {
 
       <div className="relative z-10 mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 sm:py-10 md:py-6 lg:py-8">
         <div className="grid items-center gap-8 md:grid-cols-12 md:gap-8 lg:gap-10">
-          {/* Left Column (renders FIRST on mobile above the fold) */}
+          {/* Left Column (renders FIRST on mobile above the fold, replays cleanly when scrolling back up to Home) */}
           <motion.div
             variants={container}
-            initial="hidden"
-            animate="visible"
+            initial={prefersReduced ? 'visible' : 'hidden'}
+            animate={prefersReduced || heroInView ? 'visible' : 'hidden'}
             className="text-left md:col-span-7"
           >
             {/* Subtle CompTech Identity Tag */}
@@ -513,9 +521,13 @@ export default function Hero() {
 
           {/* Right Column: Interactive Physics Portrait Medallion + CompTech Orbital Dial */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.1, ease }}
+            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 18, scale: 0.96 }}
+            animate={
+              prefersReduced || heroInView
+                ? { opacity: 1, y: 0, scale: 1 }
+                : { opacity: 0, y: -18, scale: 0.96 }
+            }
+            transition={{ duration: 0.58, delay: heroInView ? 0.1 : 0, ease }}
             className="flex justify-center md:col-span-5 md:justify-end"
           >
             <div

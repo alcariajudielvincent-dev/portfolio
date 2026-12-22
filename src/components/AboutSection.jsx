@@ -1,42 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  motion,
-  useInView,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowDownRight, MapPin, ScanEye } from 'lucide-react';
 import { profile } from '../data/profile';
 import { smoothScrollToId } from '../utils/smoothScroll';
+import useManilaTime from '../hooks/useManilaTime';
+import ScrollReveal, { MaskLineReveal } from './ScrollReveal';
 
 // Luxury exponential ease-out used by high-craft editorial & product studios
 const LUX_EASE = [0.16, 1, 0.3, 1];
-
-function useManilaTime() {
-  const [time, setTime] = useState('');
-
-  useEffect(() => {
-    const fmt = () => {
-      try {
-        return new Intl.DateTimeFormat('en-PH', {
-          timeZone: 'Asia/Manila',
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }).format(new Date());
-      } catch {
-        return '';
-      }
-    };
-    setTime(fmt());
-    const id = setInterval(() => setTime(fmt()), 30000);
-    return () => clearInterval(id);
-  }, []);
-
-  return time;
-}
 
 /**
  * Interactive Reveal Portrait Stage (Left Column)
@@ -44,7 +15,7 @@ function useManilaTime() {
  * Smooth 60fps damped-spring cursor-tracking radial reveal lens with inner depth
  * parallax, ready to plug in any chosen interactive portrait/alter-ego layer.
  */
-function AboutPortraitStage({ localTime, sectionInView }) {
+function AboutPortraitStage({ localTime, sectionInView, fromTop, sweepSeq }) {
   const prefersReduced = useReducedMotion();
   const stageRef = useRef(null);
   const coordRef = useRef(null);
@@ -391,6 +362,11 @@ function AboutPortraitStage({ localTime, sectionInView }) {
   const hasCustomRevealImage = Boolean(profile.about?.revealImage);
   const showStaticReveal = prefersReduced && suitLocked;
 
+  const hiddenClip = fromTop
+    ? 'inset(0% 0% 10% 0% round 26px)'
+    : 'inset(10% 0% 0% 0% round 26px)';
+  const hiddenY = fromTop ? -26 : 28;
+
   return (
     <motion.div
       initial={
@@ -398,8 +374,9 @@ function AboutPortraitStage({ localTime, sectionInView }) {
           ? { opacity: 1 }
           : {
               opacity: 0,
-              y: 26,
-              clipPath: 'inset(10% 0% 0% 0% round 26px)',
+              y: hiddenY,
+              scale: 0.95,
+              clipPath: hiddenClip,
             }
       }
       animate={
@@ -407,11 +384,23 @@ function AboutPortraitStage({ localTime, sectionInView }) {
           ? {
               opacity: 1,
               y: 0,
+              scale: 1,
               clipPath: 'inset(0% 0% 0% 0% round 26px)',
             }
-          : undefined
+          : prefersReduced
+            ? { opacity: 1 }
+            : {
+                opacity: 0,
+                y: hiddenY,
+                scale: 0.95,
+                clipPath: hiddenClip,
+              }
       }
-      transition={{ duration: 0.9, ease: LUX_EASE }}
+      transition={
+        sectionInView
+          ? { duration: 0.82, ease: LUX_EASE }
+          : { duration: 0.24, ease: 'easeOut' }
+      }
       className="relative mx-auto w-full max-w-[350px] sm:max-w-[380px] lg:mx-0 lg:max-w-none"
     >
       <div
@@ -504,8 +493,12 @@ function AboutPortraitStage({ localTime, sectionInView }) {
               draggable={false}
               onError={() => setImgError(true)}
               initial={prefersReduced ? { scale: 1 } : { scale: 1.07 }}
-              animate={sectionInView ? { scale: 1 } : undefined}
-              transition={{ duration: 1.15, ease: LUX_EASE }}
+              animate={sectionInView ? { scale: 1 } : { scale: prefersReduced ? 1 : 1.07 }}
+              transition={
+                sectionInView
+                  ? { duration: 1.05, ease: LUX_EASE }
+                  : { duration: 0.22, ease: 'easeOut' }
+              }
               className="pointer-events-none absolute inset-x-0 bottom-0 h-[94%] w-full object-contain object-bottom will-change-transform"
               style={{ filter: 'saturate(0.86) contrast(1.03)' }}
             />
@@ -597,17 +590,18 @@ function AboutPortraitStage({ localTime, sectionInView }) {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#080b10]/85 via-[#080b10]/30 to-transparent" />
         </div>
 
-        {/* One-time subtle arrival light sweep */}
-        {!prefersReduced && sectionInView && (
+        {/* Replaying subtle arrival light sweep each time About enters view */}
+        {!prefersReduced && sectionInView && sweepSeq > 0 && (
           <motion.div
+            key={sweepSeq}
             aria-hidden="true"
             initial={{ x: '-130%', opacity: 0 }}
             animate={{ x: '160%', opacity: [0, 0.55, 0] }}
-            transition={{ duration: 1.35, delay: 0.45, ease: LUX_EASE }}
+            transition={{ duration: 1.25, delay: 0.3, ease: LUX_EASE }}
             className="pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12"
             style={{
               background:
-                'linear-gradient(90deg, transparent 0%, rgba(104,164,223,0.22) 50%, transparent 100%)',
+                'linear-gradient(90deg, transparent 0%, rgba(104,164,223,0.24) 50%, transparent 100%)',
             }}
           />
         )}
@@ -634,9 +628,19 @@ function AboutPortraitStage({ localTime, sectionInView }) {
 
         {/* Top Bar inside Portrait */}
         <motion.div
-          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -8 }}
-          animate={sectionInView ? { opacity: 1, y: 0 } : undefined}
-          transition={{ duration: 0.6, delay: 0.35, ease: LUX_EASE }}
+          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -10 }}
+          animate={
+            sectionInView
+              ? { opacity: 1, y: 0 }
+              : prefersReduced
+                ? { opacity: 1 }
+                : { opacity: 0, y: -10 }
+          }
+          transition={
+            sectionInView
+              ? { duration: 0.55, delay: 0.28, ease: LUX_EASE }
+              : { duration: 0.2, ease: 'easeOut' }
+          }
           className="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2"
         >
           <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#12151a]/78 px-2.5 py-1 font-mono text-[10px] font-medium tracking-[0.04em] text-[#E6ECF5] backdrop-blur-md">
@@ -675,9 +679,19 @@ function AboutPortraitStage({ localTime, sectionInView }) {
 
         {/* Bottom Glass Identity Bar */}
         <motion.div
-          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
-          animate={sectionInView ? { opacity: 1, y: 0 } : undefined}
-          transition={{ duration: 0.7, delay: 0.3, ease: LUX_EASE }}
+          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 16 }}
+          animate={
+            sectionInView
+              ? { opacity: 1, y: 0 }
+              : prefersReduced
+                ? { opacity: 1 }
+                : { opacity: 0, y: 16 }
+          }
+          transition={
+            sectionInView
+              ? { duration: 0.62, delay: 0.22, ease: LUX_EASE }
+              : { duration: 0.2, ease: 'easeOut' }
+          }
           className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex items-center justify-between gap-2.5 rounded-2xl border border-white/12 bg-[#12151a]/80 px-4 py-3 text-white backdrop-blur-md"
         >
           <div className="min-w-0">
@@ -708,34 +722,24 @@ function AboutPortraitStage({ localTime, sectionInView }) {
 export default function AboutSection() {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
-  const [isDesktop, setIsDesktop] = useState(true);
-  // Bidirectional scroll reveal: replays scrolling down OR back up (safe 5% threshold on mobile)
+  // Bi-directional viewport trigger: replays cleanly scrolling DOWN and scrolling UP!
   const sectionInView = useInView(sectionRef, {
     once: false,
-    amount: isDesktop ? 0.18 : 0.05,
+    amount: 'some',
+    margin: '-6% 0px -6% 0px',
   });
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const smoothScroll = useSpring(scrollYProgress, {
-    stiffness: 130,
-    damping: 28,
-    restDelta: 0.01,
-  });
+  const [fromTop, setFromTop] = useState(false);
+  const [sweepSeq, setSweepSeq] = useState(0);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(min-width: 1024px) and (hover: hover)');
-    const sync = () => setIsDesktop(mq.matches);
-    sync();
-    mq.addEventListener?.('change', sync);
-    return () => mq.removeEventListener?.('change', sync);
-  }, []);
+    if (sectionInView) {
+      setSweepSeq((s) => s + 1);
+    } else if (sectionRef.current && typeof window !== 'undefined') {
+      const rect = sectionRef.current.getBoundingClientRect();
+      setFromTop(rect.bottom <= window.innerHeight * 0.45);
+    }
+  }, [sectionInView]);
 
-  // Desktop-only subtle depth parallax (disabled on touch/mobile to prevent address-bar jitter)
-  const portraitParallaxY = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [28, 0, 0, -28]);
-  const copyParallaxY = useTransform(smoothScroll, [0, 0.28, 0.72, 1], [14, 0, 0, -14]);
   const localTime = useManilaTime();
   const about = profile.about;
   const headlineLines = about.headlineLines || [about.headline];
@@ -754,139 +758,77 @@ export default function AboutSection() {
     >
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14 xl:gap-16">
-          {/* LEFT COLUMN: Big Interactive Portrait Stage (desktop scroll depth, rock-solid on mobile) */}
-          <motion.div
-            style={prefersReduced || !isDesktop ? undefined : { y: portraitParallaxY }}
-            className="flex justify-center lg:col-span-5 lg:justify-start"
-          >
+          {/* LEFT COLUMN: Interactive Portrait Stage — cinematic bi-directional curtain reveal */}
+          <div className="flex justify-center lg:col-span-5 lg:justify-start">
             <AboutPortraitStage
               localTime={localTime}
               sectionInView={sectionInView}
+              fromTop={fromTop}
+              sweepSeq={sweepSeq}
             />
-          </motion.div>
+          </div>
 
-          {/* RIGHT COLUMN: Spacious Editorial Narrative & Open Spec Row */}
-          <motion.div
-            style={prefersReduced || !isDesktop ? undefined : { y: copyParallaxY }}
-            className="lg:col-span-7"
-          >
-            {/* 1. Minimal Eyebrow */}
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-              animate={
-                sectionInView
-                  ? { opacity: 1, y: 0 }
-                  : prefersReduced
-                    ? { opacity: 1, y: 0 }
-                    : { opacity: 0.25, y: 10 }
-              }
-              transition={{ duration: isDesktop ? 0.55 : 0.32, delay: isDesktop ? 0.06 : 0, ease: LUX_EASE }}
-              className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]"
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
-                aria-hidden="true"
-              />
-              <span>{about.eyebrow}</span>
-            </motion.div>
+          {/* RIGHT COLUMN: Editorial Narrative & Open Spec Row — staggered bi-directional choreography */}
+          <div className="lg:col-span-7">
+            {/* 1. Minimal Eyebrow + Masked Line-by-Line Headline */}
+            <ScrollReveal variant="up" distance={22} delay={0}>
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-[var(--signal-accent)]"
+                  aria-hidden="true"
+                />
+                <span>{about.eyebrow}</span>
+              </div>
+            </ScrollReveal>
 
-            {/* 2. Masked Line-by-Line Editorial Headline */}
-            <h2 className="mt-3.5 font-display text-[1.9rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.35rem] lg:text-[2.5rem] xl:text-[2.75rem]">
-              {headlineLines.map((line, idx) => (
-                <span key={idx} className="block overflow-hidden pb-[0.06em]">
-                  <motion.span
-                    className="block"
-                    initial={
-                      prefersReduced
-                        ? { y: 0, opacity: 1 }
-                        : { y: '108%', opacity: 0.001 }
-                    }
-                    animate={
-                      sectionInView
-                        ? { y: '0%', opacity: 1 }
-                        : prefersReduced
-                          ? { y: 0, opacity: 1 }
-                          : { y: '35%', opacity: 0.25 }
-                    }
-                    transition={{
-                      duration: 0.72,
-                      delay: sectionInView ? 0.1 + idx * 0.09 : 0,
-                      ease: LUX_EASE,
-                    }}
-                  >
-                    {line}
-                  </motion.span>
-                </span>
-              ))}
-            </h2>
+            <MaskLineReveal
+              as="h2"
+              lines={headlineLines}
+              baseDelay={0.05}
+              stagger={0.09}
+              className="mt-3.5 font-display text-[1.9rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[2.35rem] lg:text-[2.5rem] xl:text-[2.75rem]"
+            />
 
-            {/* 3. Breathable 2-Paragraph Story */}
+            {/* 2. Breathable 2-Paragraph Story — staggered paragraphs */}
             <div className="mt-6 max-w-[58ch] space-y-4 text-[15px] leading-[1.72] text-[var(--text-secondary)]">
               {about.paragraphs.map((text, idx) => (
-                <motion.p
+                <ScrollReveal
                   key={idx}
-                  initial={
-                    prefersReduced
-                      ? { opacity: 1 }
-                      : { opacity: 0, y: 14 }
-                  }
-                  animate={
-                    sectionInView
-                      ? { opacity: 1, y: 0 }
-                      : prefersReduced
-                        ? { opacity: 1, y: 0 }
-                        : { opacity: 0.2, y: 12 }
-                  }
-                  transition={{
-                    duration: 0.68,
-                    delay: sectionInView ? 0.2 + idx * 0.09 : 0,
-                    ease: LUX_EASE,
-                  }}
+                  as="p"
+                  variant="up"
+                  distance={24}
+                  delay={0.14 + idx * 0.08}
                 >
                   {text}
-                </motion.p>
+                </ScrollReveal>
               ))}
             </div>
 
-            {/* 4. Architectural Hairline Divider */}
+            {/* 3. Animated Architectural Hairline Divider (replays scrolling up & down) */}
             <motion.div
               aria-hidden="true"
               initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
               animate={
                 sectionInView
                   ? { scaleX: 1 }
-                  : prefersReduced
-                    ? { scaleX: 1 }
-                    : { scaleX: 0.15 }
+                  : { scaleX: prefersReduced ? 1 : 0 }
               }
-              transition={{
-                duration: 0.78,
-                delay: sectionInView ? 0.3 : 0,
-                ease: LUX_EASE,
-              }}
-              className="my-7 h-px w-full origin-left bg-gradient-to-r from-[var(--signal-accent)]/50 via-[var(--border)] to-transparent"
+              transition={
+                sectionInView
+                  ? { duration: 0.72, delay: 0.24, ease: LUX_EASE }
+                  : { duration: 0.2, ease: 'easeOut' }
+              }
+              className="my-7 h-px w-full origin-left bg-gradient-to-r from-[var(--signal-accent)]/65 via-[var(--border)] to-transparent"
             />
 
-            {/* 5. Open 3-Column Editorial Spec Row (Zero stacked card clutter) */}
+            {/* 4. Open 3-Column Editorial Spec Row — staggers column-by-column */}
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8">
               {highlights.map((item, idx) => (
-                <motion.div
+                <ScrollReveal
                   key={item.label}
-                  initial={
-                    prefersReduced ? { opacity: 1 } : { opacity: 0, y: 16 }
-                  }
-                  animate={
-                    sectionInView
-                      ? { opacity: 1, y: 0 }
-                      : prefersReduced
-                        ? { opacity: 1, y: 0 }
-                        : { opacity: 0.2, y: 12 }
-                  }
-                  transition={{
-                    duration: 0.6,
-                    delay: sectionInView ? 0.34 + idx * 0.07 : 0,
-                    ease: LUX_EASE,
-                  }}
+                  variant="up"
+                  distance={22}
+                  delay={0.26 + idx * 0.08}
                   className="min-w-0"
                 >
                   <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-[var(--signal-accent)]">
@@ -898,15 +840,15 @@ export default function AboutSection() {
                   <p className="mt-0.5 text-[12.5px] leading-[1.5] text-[var(--text-muted)]">
                     {item.sub}
                   </p>
-                </motion.div>
+                </ScrollReveal>
               ))}
             </div>
 
-            {/* 6. Clean Bottom Action Strip */}
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
-              animate={sectionInView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.62, delay: 0.66, ease: LUX_EASE }}
+            {/* 5. Clean Bottom Action Strip */}
+            <ScrollReveal
+              variant="up"
+              distance={22}
+              delay={0.42}
               className="mt-8 flex flex-wrap items-center gap-5"
             >
               <a
@@ -925,8 +867,8 @@ export default function AboutSection() {
                 </span>
                 <span>Open to dev collaborations &amp; opportunities</span>
               </div>
-            </motion.div>
-          </motion.div>
+            </ScrollReveal>
+          </div>
         </div>
       </div>
     </section>

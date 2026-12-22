@@ -392,6 +392,43 @@ html[data-theme-transition="to-dark"]::view-transition-new(root) {
   animation: skillCardSwap 110ms ease-out both;
 }
 
+/* Studio-grade 60fps GPU orbital & signal conduit animations for Mindset & Craft */
+@keyframes philosophyOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes conduitSignalPulse {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.philosophy-orbit {
+  animation: philosophyOrbitSpin 22s linear infinite;
+  will-change: transform;
+}
+
+.conduit-pulse {
+  animation: conduitSignalPulse 1.55s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
 .iso-key:focus-visible .iso-key-top {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
@@ -441,7 +478,9 @@ html[data-theme-transition="to-dark"]::view-transition-new(root) {
 
 @media (prefers-reduced-motion: reduce) {
   .iso-key,
-  .mob-key {
+  .mob-key,
+  .philosophy-orbit,
+  .conduit-pulse {
     transition-duration: 1ms;
     animation: none !important;
   }
