@@ -53,7 +53,10 @@ export default function Contact({ onNotify }) {
   const sectionRef = useRef(null);
   const formCardRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(true);
-  const inView = useInView(sectionRef, { once: true, amount: 'some' });
+  const inView = useInView(sectionRef, {
+    once: false,
+    amount: isDesktop ? 0.16 : 0.05,
+  });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end end'],

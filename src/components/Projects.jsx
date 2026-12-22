@@ -43,18 +43,18 @@ function ProjectCard({
       initial={
         prefersReduced
           ? { opacity: 1 }
-          : { opacity: 0, y: 20 }
+          : { opacity: 0, y: isDesktop ? 22 : 12 }
       }
       animate={
         inView
           ? { opacity: 1, y: 0 }
           : prefersReduced
             ? { opacity: 1, y: 0 }
-            : { opacity: 0.2, y: 16 }
+            : { opacity: 0.28, y: isDesktop ? 16 : 10 }
       }
       transition={{
-        duration: 0.65,
-        delay: 0.08 + index * 0.08,
+        duration: isDesktop ? 0.62 : 0.34,
+        delay: isDesktop ? 0.08 + index * 0.08 : index * 0.04,
         ease: LUX_EASE,
       }}
       onPointerMove={handlePointerMove}
@@ -212,7 +212,10 @@ export default function Projects({ onSelectProject }) {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(true);
-  const inView = useInView(sectionRef, { once: true, amount: 'some' });
+  const inView = useInView(sectionRef, {
+    once: false,
+    amount: isDesktop ? 0.16 : 0.05,
+  });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],

@@ -242,8 +242,11 @@ export default function TechStack() {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
 
-  // Trigger immediately when any portion enters view and never re-hide on short mobile viewports
-  const sectionInView = useInView(sectionRef, { once: true, amount: 'some' });
+  // Bidirectional scroll reveal: replays scrolling down OR up (low 5% threshold on mobile so never stuck dim!)
+  const sectionInView = useInView(sectionRef, {
+    once: false,
+    amount: isSmUp ? 0.16 : 0.05,
+  });
 
   // Cursor micro-parallax MotionValues (used only by DesktopIsoBoard on >= 640px)
   const hoverRx = useMotionValue(0);
@@ -594,10 +597,13 @@ export default function TechStack() {
           onMouseLeave={handleStageLeave}
           className="mt-8 grid items-center gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-10"
         >
-          {/* Fixed-Size Hardware Spec Inspector Card — In-place updates (ZERO unmount/remount flash, ZERO scroll shift!) */}
+          {/* Fixed-Size Hardware Spec Inspector Card — Strict CSS paint/layout containment prevents iOS sibling shake */}
           <div className="mx-auto w-full max-w-lg lg:col-span-5 lg:mx-0 lg:max-w-none">
             <div
-              style={{ boxShadow: 'var(--shadow-card-hover)' }}
+              style={{
+                boxShadow: 'var(--shadow-card-hover)',
+                contain: 'layout paint',
+              }}
               className="relative h-[346px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] sm:h-[348px]"
             >
               {/* Dynamic 2.5px Brand-Colored Top Accent Line (instant paint, zero transition-all reflow) */}
@@ -804,15 +810,27 @@ export default function TechStack() {
               releaseKey={releaseKey}
             />
           ) : (
-            <div className="mx-auto w-full max-w-sm">
+            <motion.div
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0.35, y: 12 }}
+              animate={
+                sectionInView
+                  ? { opacity: 1, y: 0 }
+                  : prefersReduced
+                    ? { opacity: 1, y: 0 }
+                    : { opacity: 0.35, y: 12 }
+              }
+              transition={{ duration: 0.34, ease: LUX_EASE }}
+              className="mx-auto w-full max-w-sm"
+            >
               <div
                 style={{
                   backgroundColor: 'var(--kb-mob-bg)',
                   borderColor: 'var(--kb-mob-border)',
+                  contain: 'layout paint',
                 }}
                 className="rounded-2xl border p-3 pb-4 shadow-[0_16px_34px_-10px_rgba(0,0,0,0.48)]"
               >
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-2">
                   {skills.map((skill) => {
                     const isSelected = selectedSkill?.id === skill.id;
                     const isDimmed =
@@ -845,7 +863,7 @@ export default function TechStack() {
                   })}
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
         </div>
 

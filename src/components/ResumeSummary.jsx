@@ -23,7 +23,8 @@ function TimelineMilestone({
   const rowRef = useRef(null);
   const nodeRef = useRef(null);
   const thresholdRef = useRef(idx === 0 ? 0.14 : 0.78);
-  const rowInView = useInView(rowRef, { once: true, amount: 'some' });
+  // Bidirectional scroll reveal with low 8% threshold so tall mobile cards replay smoothly without stalling dim
+  const rowInView = useInView(rowRef, { once: false, amount: 0.08 });
   const [isLit, setIsLit] = useState(Boolean(prefersReduced));
   const [pulseCount, setPulseCount] = useState(0);
 
@@ -196,7 +197,7 @@ function TimelineMilestone({
           prefersReduced
             ? { opacity: 1 }
             : {
-                opacity: 0,
+                opacity: 0.2,
                 y: 12,
               }
         }
@@ -205,9 +206,9 @@ function TimelineMilestone({
             ? { opacity: 1, y: 0 }
             : prefersReduced
               ? { opacity: 1, y: 0 }
-              : { opacity: 0, y: 12 }
+              : { opacity: 0.25, y: 12 }
         }
-        transition={{ duration: 0.42, ease: LUX_EASE }}
+        transition={{ duration: 0.38, ease: LUX_EASE }}
         style={{ boxShadow: 'var(--shadow-card)' }}
         className={`group relative col-start-2 row-start-1 overflow-hidden rounded-2xl border bg-[var(--surface)] p-5 transition-colors duration-250 sm:p-6 md:transition-transform md:hover:-translate-y-1 lg:p-7 ${
           isLit
@@ -299,7 +300,7 @@ export default function ResumeSummary() {
   const headerRef = useRef(null);
   const timelineRef = useRef(null);
   const trackRef = useRef(null);
-  const headerInView = useInView(headerRef, { once: true, amount: 'some' });
+  const headerInView = useInView(headerRef, { once: false, amount: 0.12 });
   const items = profile.timeline || [];
 
   // Live scroll-driven spine progress + silky spring tracking
@@ -351,8 +352,14 @@ export default function ResumeSummary() {
                     ? { y: 0, opacity: 1 }
                     : { y: '105%', opacity: 0.001 }
                 }
-                animate={headerInView ? { y: '0%', opacity: 1 } : undefined}
-                transition={{ duration: 0.78, delay: 0.08, ease: LUX_EASE }}
+                animate={
+                  headerInView
+                    ? { y: '0%', opacity: 1 }
+                    : prefersReduced
+                      ? { y: 0, opacity: 1 }
+                      : { y: '28%', opacity: 0.28 }
+                }
+                transition={{ duration: 0.62, delay: headerInView ? 0.06 : 0, ease: LUX_EASE }}
               >
                 Experience
               </motion.span>

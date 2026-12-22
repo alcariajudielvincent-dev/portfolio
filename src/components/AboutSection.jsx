@@ -709,8 +709,11 @@ export default function AboutSection() {
   const prefersReduced = useReducedMotion();
   const sectionRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(true);
-  // Reliable once-reveal with `amount: 'some'` so tall mobile layouts never re-dim or flicker
-  const sectionInView = useInView(sectionRef, { once: true, amount: 'some' });
+  // Bidirectional scroll reveal: replays scrolling down OR back up (safe 5% threshold on mobile)
+  const sectionInView = useInView(sectionRef, {
+    once: false,
+    amount: isDesktop ? 0.18 : 0.05,
+  });
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],
@@ -769,9 +772,15 @@ export default function AboutSection() {
           >
             {/* 1. Minimal Eyebrow */}
             <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
-              animate={sectionInView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.55, delay: 0.06, ease: LUX_EASE }}
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+              animate={
+                sectionInView
+                  ? { opacity: 1, y: 0 }
+                  : prefersReduced
+                    ? { opacity: 1, y: 0 }
+                    : { opacity: 0.25, y: 10 }
+              }
+              transition={{ duration: isDesktop ? 0.55 : 0.32, delay: isDesktop ? 0.06 : 0, ease: LUX_EASE }}
               className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]"
             >
               <span
